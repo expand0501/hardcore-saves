@@ -1,11 +1,11 @@
-Hardcore Saves 0.1.1 by Expand
+Hardcore Saves 0.2.0 by Expand
 
 Install in MO2. Disable 203- YACS Better Campfire Saves and the G.A.M.M.A.
 YACS no quit variant if enabled. Enable one copy of Hardcore Saves.
 
 Hardcore Saves is enabled by default. It blocks quicksave, menu saves, F6,
 and regular scripted saves, including the timed tempsave. Sleep saves use the
-existing <name> - sleep slot and are written after waking.
+character's own sleep slot and are written after waking.
 Quickload loads this sleep slot while you are alive. Use Load Game for other
 checkpoints or after death.
 
@@ -25,6 +25,14 @@ Native fatal_ctd_save_<number> crash snapshots and developer-console save
 commands retain their engine behavior. On engines with the Lua safety dialog,
 its reload button uses a fresh <name> - lua recovery checkpoint. If that
 checkpoint could not be written, use Load Game to pick an existing one.
+
+Both retention switches default off. Keep latest checkpoint of each type
+archives older visible checkpoints of that type for the current character.
+Retire older saves after sleeping archives older visible saves of any type
+for that character after the new sleep checkpoint and its Lua data are saved.
+Archives are recoverable from savedgames\hardcore_saves_archive. Existing
+untagged saves and other characters' saves are skipped. Native crash-save
+rotation is handled separately by the engine.
 
 You can install or remove the mod mid-playthrough. Existing saves remain
 loadable. Re-enable your previous saving mods after removing Hardcore Saves

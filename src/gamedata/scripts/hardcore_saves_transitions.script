@@ -1,4 +1,4 @@
--- Hardcore Saves 0.1.1 by Expand
+-- Hardcore Saves 0.2.0 by Expand
 
 local SAVE_PATH = "$game_saves$"
 local ARCHIVE_DIR = "hardcore_saves_archive\\"
@@ -15,9 +15,8 @@ local function native_stem(fs)
     end
 end
 
-function mark_save(data, enabled)
-    data.hardcore_saves_transition = nil
-    if not enabled or not level.present() then
+function transfer_destination()
+    if not level.present() then
         return
     end
 
@@ -34,8 +33,12 @@ function mark_save(data, enabled)
 
     local destination = sim:level_name(vertex:level_id())
     if destination and destination ~= level.name() then
-        data.hardcore_saves_transition = { version = STATE_VERSION, destination = destination }
+        return destination
     end
+end
+
+function mark_save(data, destination)
+    data.hardcore_saves_transition = destination and { version = STATE_VERSION, destination = destination } or nil
 end
 
 local function load_pending(data)
@@ -156,18 +159,9 @@ local function restore_continue(fs)
     end
 end
 
-function archive_pending(debug_log)
-    local destination = pending
-    pending = nil
-    if not destination or level.name() ~= destination then
-        return
-    end
-
-    local fs = getFS()
-    local source = native_stem(fs)
+local function archive_checkpoint(fs, source, suffix)
     if not source or not exists(source .. CHECKPOINT) then
-        printf("[Hardcore Saves] Expected transition checkpoint was missing after arrival in %s", destination)
-        return
+        return false
     end
     local dir = fs:update_path(SAVE_PATH, ARCHIVE_DIR)
     if not dir or not lfs or not lfs.mkdir then
@@ -177,10 +171,10 @@ function archive_pending(debug_log)
     lfs.mkdir(dir:sub(1, -2))
 
     local index, stamp = 1, tostring(os.time())
-    local target = dir .. stamp .. "_" .. index .. "_transition"
+    local target = dir .. stamp .. "_" .. index .. "_" .. suffix
     while exists(target .. CHECKPOINT) or exists(target .. SIDECAR) or exists(target .. SCREENSHOT) do
         index = index + 1
-        target = dir .. stamp .. "_" .. index .. "_transition"
+        target = dir .. stamp .. "_" .. index .. "_" .. suffix
     end
 
     -- Index the Lua sidecar so the original can be cleaned up after the archive is committed.
@@ -189,7 +183,23 @@ function archive_pending(debug_log)
     local archived = archive(fs, source, target)
     fs:rescan_path(SAVE_PATH)
     fs:rescan_pathes()
-    if archived then
+    return archived and target
+end
+
+function hide_checkpoint(name, kind)
+    local fs = getFS()
+    return archive_checkpoint(fs, fs:update_path(SAVE_PATH, name), kind)
+end
+
+function archive_pending(debug_log)
+    local destination = pending
+    pending = nil
+    if not destination or level.name() ~= destination then
+        return
+    end
+    local fs = getFS()
+    local target = archive_checkpoint(fs, native_stem(fs), "transition")
+    if target then
         restore_continue(fs)
         if debug_log then
             printf("[Hardcore Saves] archived transition checkpoint | %s", target)

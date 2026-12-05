@@ -1,0 +1,271 @@
+-- Hardcore Saves 0.2.0 by Expand
+
+local SAVE_PATH = "$game_saves$"
+local EVENT = "hardcore_saves_retention"
+local TYPES = { sleep = true, transfer = true, crash = true, recovery = true, other = true }
+local campaign, writing, written_kind, written_token
+local enabled, same_type, sleep_cleanup, debug_log
+local jobs = {}
+local sleep_serial = 0
+
+local function owner_id()
+    if not campaign then
+        campaign = string.format("%d_%d_%08x_%08x", os.time(), time_global(), math.random(0, 0x7fffffff), math.random(0, 0x7fffffff))
+    end
+    return campaign
+end
+
+local function character_sleep_name()
+    return (user_name() or "Player") .. " - sleep - " .. campaign
+end
+
+local function is_sleep_name(name, base)
+    return name == base or (name:sub(1, #base) == base and name:sub(#base + 1):match("^ %- %d+_%d+$") ~= nil)
+end
+
+function sleep_name(create)
+    if create then
+        owner_id()
+    end
+    if campaign then
+        local name = character_sleep_name()
+        if create and not same_type and not sleep_cleanup then
+            return name
+        end
+        local fs = getFS()
+        if create then
+            -- A new filename prevents an older main file from passing the completion check
+            -- if X-Ray could write the Lua sidecar but could not open the main save for writing.
+            local target
+            repeat
+                sleep_serial = sleep_serial + 1
+                target = name .. " - " .. os.time() .. "_" .. sleep_serial
+            until not fs:exist(SAVE_PATH, target .. ".scop") and not fs:exist(SAVE_PATH, target .. ".scoc")
+            return target
+        end
+        local base = name:lower()
+        local list = fs:file_list_open_ex(SAVE_PATH, bit_or(FS.FS_ListFiles, FS.FS_RootOnly), base .. "*.scop")
+        if list then
+            list:Sort(FS.FS_sort_by_modif_down)
+            for i = 0, list:Size() - 1 do
+                local entry = list:GetAt(i)
+                local stem = entry and entry:NameShort():lower():match("^(.-)%.scop$")
+                if stem and is_sleep_name(stem, base) then
+                    return stem
+                end
+            end
+        end
+    end
+    if not create and not same_type and not sleep_cleanup then
+        return (user_name() or "") .. " - sleep"
+    end
+end
+
+local function save_stem(filename)
+    return type(filename) == "string" and filename:lower():match("^([^\\/:]+)%.scop$") or nil
+end
+
+function mark_save(data, restrict_transitions)
+    data.hardcore_saves_campaign = nil
+    data.hardcore_saves_owner_tag = nil
+    hardcore_saves_transitions.mark_save(data, nil)
+    written_kind, written_token = nil, nil
+    if not writing or (not enabled and not campaign) then
+        return
+    end
+
+    local owner = owner_id()
+    local username = (user_name() or ""):lower()
+    local kind, destination = "other", nil
+    if is_sleep_name(writing, character_sleep_name():lower()) then
+        kind = "sleep"
+    elseif writing == username .. " - autosave" then
+        destination = hardcore_saves_transitions.transfer_destination()
+        kind = destination and "transfer" or "other"
+    elseif writing:match("^fatal_ctd_save_%d+$") then
+        kind = "crash"
+    elseif writing:sub(1, #username) == username and writing:sub(#username + 1):match("^ %- lua recovery %d+_%d+$") then
+        kind = "recovery"
+    end
+
+    if restrict_transitions and destination then
+        hardcore_saves_transitions.mark_save(data, destination)
+    end
+    data.hardcore_saves_campaign = owner
+    written_token = string.format("%08x%08x", math.random(0, 0x7fffffff), math.random(0, 0x7fffffff))
+    data.hardcore_saves_owner_tag = "hcs_owner:" .. owner .. ":" .. kind .. ":" .. written_token .. "!"
+    written_kind = kind
+end
+
+local function load_campaign(data)
+    local owner = data.hardcore_saves_campaign
+    campaign = type(owner) == "string" and owner:match("^%d+_%d+_%x%x%x%x%x%x%x%x_%x%x%x%x%x%x%x%x$") or nil
+end
+
+local function owned_kind(fs, name)
+    local path = fs:update_path(SAVE_PATH, name .. ".scoc")
+    local file = path and io.open(path, "rb")
+    if not file then
+        return
+    end
+    -- Marshal stores string values as literal bytes. Check this file's tag without decoding
+    -- someone else's saved Lua state or trusting a filename shared across campaigns.
+    local pattern = "hcs_owner:" .. campaign .. ":(%a+):(%x+)!"
+    local tail, kind, token = "", nil, nil
+    while not kind do
+        local chunk = file:read(65536)
+        if not chunk or #chunk == 0 then
+            break
+        end
+        local bytes = tail .. chunk
+        kind, token = bytes:match(pattern)
+        tail = bytes:sub(-128)
+    end
+    file:close()
+    if TYPES[kind] then
+        return kind, token
+    end
+end
+
+local function checkpoint_written(fs, name)
+    local path = fs:update_path(SAVE_PATH, name .. ".scop")
+    local file = path and io.open(path, "rb")
+    if not file then
+        return false
+    end
+    local size = file:seek("end")
+    file:close()
+    return size and size > 12
+end
+
+local function keep_running()
+    ResetTimeEvent(EVENT, EVENT, 0.25)
+    return false
+end
+
+local function cleanup_step()
+    local key, job = next(jobs)
+    if not key then
+        return true
+    end
+    local actor = db.actor
+    if not actor or not actor:alive() then
+        jobs = {}
+        return true
+    end
+    if not enabled or not campaign or (key == "all" and not sleep_cleanup) or (key ~= "all" and not same_type) then
+        jobs[key] = nil
+        return keep_running()
+    end
+
+    local fs = getFS()
+    if not job.files then
+        if job.keep then
+            local kind, token = owned_kind(fs, job.keep)
+            local expected = key == "all" and "sleep" or key
+            if kind ~= expected or token ~= job.token or not checkpoint_written(fs, job.keep) then
+                jobs[key] = nil
+                return keep_running()
+            end
+        end
+        local list = fs:file_list_open_ex(SAVE_PATH, bit_or(FS.FS_ListFiles, FS.FS_RootOnly), "*.scop")
+        job.files, job.index = {}, 1
+        if list then
+            list:Sort(FS.FS_sort_by_modif_down)
+            for i = 0, list:Size() - 1 do
+                local entry = list:GetAt(i)
+                local name = entry and save_stem(entry:NameShort())
+                if name and name ~= job.keep and not job.protected[name] and (key ~= "crash" or name:match("^fatal_ctd_save_%d+$")) then
+                    job.files[#job.files + 1] = name
+                end
+            end
+        end
+        return keep_running()
+    end
+
+    local name = job.files[job.index]
+    if not name then
+        jobs[key] = nil
+        return keep_running()
+    end
+    job.index = job.index + 1
+    if not job.protected[name] and fs:exist(SAVE_PATH, name .. ".scop") then
+        local kind = owned_kind(fs, name)
+        if kind and (key == "all" or kind == key) then
+            if not job.keep then
+                job.keep = name
+            elseif hardcore_saves_transitions.hide_checkpoint(name, kind) and debug_log then
+                printf("[Hardcore Saves] Retired %s checkpoint: %s", kind, name)
+            end
+        end
+    end
+    return keep_running()
+end
+
+local function schedule(key, keep, token)
+    if key == "all" then
+        jobs = {}
+    end
+    jobs[key] = { keep = keep, token = token, protected = {} }
+    CreateTimeEvent(EVENT, EVENT, 0.25, cleanup_step)
+end
+
+local function after_save(name, kind, token)
+    if not name then
+        return
+    end
+    for _, job in pairs(jobs) do
+        job.protected[name] = true
+    end
+    if not enabled or not kind or not token or kind == "crash" or kind == "other" then
+        return
+    end
+    if kind == "sleep" and sleep_cleanup then
+        schedule("all", name, token)
+    elseif same_type and not jobs.all then
+        schedule(kind, name, token)
+    end
+end
+
+function configure(is_enabled, keep_type, clear_on_sleep, log)
+    enabled, same_type, sleep_cleanup, debug_log = is_enabled, keep_type, clear_on_sleep, log
+end
+
+function on_arrival()
+    if enabled and same_type and campaign then
+        -- Native crash saves may run during teardown. Retire older crash saves in a healthy session.
+        schedule("crash")
+    end
+end
+
+function clear()
+    campaign, writing, written_kind, written_token = nil, nil, nil, nil
+    jobs = {}
+    RemoveTimeEvent(EVENT, EVENT)
+end
+
+function install()
+    local storage = alife_storage_manager
+    local before = storage and storage.CALifeStorageManager_before_save
+    local after = storage and storage.CALifeStorageManager_save
+    if type(before) ~= "function" or type(after) ~= "function" then
+        printf("[Hardcore Saves] Checkpoint retention requires the Anomaly save completion hooks.")
+        return
+    end
+    RegisterScriptCallback("load_state", load_campaign)
+    storage.CALifeStorageManager_before_save = function(filename, ...)
+        writing, written_kind, written_token = save_stem(filename), nil, nil
+        return before(filename, ...)
+    end
+    local function finish(filename, ...)
+        local name, kind, token = writing, written_kind, written_token
+        writing, written_kind, written_token = nil, nil, nil, nil
+        if name == save_stem(filename) then
+            after_save(name, kind, token)
+        end
+        return ...
+    end
+    storage.CALifeStorageManager_save = function(filename, ...)
+        return finish(filename, after(filename, ...))
+    end
+end

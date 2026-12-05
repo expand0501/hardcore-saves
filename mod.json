@@ -1,12 +1,13 @@
 {
   "name": "Hardcore Saves",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "zip": "Hardcore_Saves_by_Expand_{version}",
   "versionFiles": [
     "src/README_EN.txt",
     "src/README_RU.txt",
     "src/gamedata/scripts/zz_hardcore_saves.script",
     "src/gamedata/scripts/hardcore_saves_transitions.script",
+    "src/gamedata/scripts/hardcore_saves_retention.script",
     "src/gamedata/scripts/hardcore_saves_mcm.script"
   ]
 }

@@ -1,6 +1,9 @@
--- Hardcore Saves 0.1.1 by Expand
+-- Hardcore Saves 0.2.0 by Expand
 
-local defaults = { enabled = true, fixed_only = true, base_radius = 50, restrict_transitions = false, debug_log = false }
+local defaults = {
+    enabled = true, fixed_only = true, base_radius = 50, restrict_transitions = false,
+    keep_latest_type = false, clear_on_sleep = false, debug_log = false
+}
 local enabled, fixed_only, radius_squared, restrict_transitions, debug_log
 local installed, source, completed_source, fixed_dialog, wake_decision
 local recovery_name, recovery_armed
@@ -25,6 +28,7 @@ local function load_options()
     radius_squared = radius * radius
     restrict_transitions = read_option("restrict_transitions")
     debug_log = read_option("debug_log")
+    hardcore_saves_retention.configure(enabled, read_option("keep_latest_type"), read_option("clear_on_sleep"), debug_log)
 end
 
 local function log_decision(action, detail)
@@ -81,8 +85,8 @@ local function on_before_load_input(_, _, flags)
     end
     flags.ret = true
     local actor = db.actor
-    local name = (user_name() or "") .. " - sleep"
-    if actor and actor:alive() and save_exists(name) then
+    local name = hardcore_saves_retention.sleep_name(false)
+    if actor and actor:alive() and name and save_exists(name) then
         exec_console_cmd("load " .. name)
     else
         show_message("st_hardcore_saves_no_quickload")
@@ -123,7 +127,7 @@ local function on_console_command(previous, command, ...)
         if verb == "save" then
             if wake_decision and name == (user_name() or "") .. " - sleep" then
                 log_decision("allowed sleep save", completed_source or "unknown")
-                return previous(command, ...)
+                return previous("save " .. hardcore_saves_retention.sleep_name(true), ...)
             end
             log_decision("blocked scripted save", name)
             return
@@ -196,16 +200,18 @@ local function on_first_update()
     else
         hardcore_saves_transitions.clear_pending()
     end
+    hardcore_saves_retention.on_arrival()
 end
 
 local function on_save_state(data)
-    hardcore_saves_transitions.mark_save(data, enabled and restrict_transitions)
+    hardcore_saves_retention.mark_save(data, enabled and restrict_transitions)
 end
 
 local function on_destroy()
     reset_sleep()
     recovery_name, recovery_armed = nil, nil
     hardcore_saves_transitions.clear_pending()
+    hardcore_saves_retention.clear()
 end
 
 function on_game_start()
@@ -224,6 +230,7 @@ function on_game_start()
     enabled, fixed_only = defaults.enabled, defaults.fixed_only
     restrict_transitions, debug_log = defaults.restrict_transitions, defaults.debug_log
     radius_squared = defaults.base_radius * defaults.base_radius
+    hardcore_saves_retention.configure(enabled, defaults.keep_latest_type, defaults.clear_on_sleep, debug_log)
     _G.exec_console_cmd = function(command, ...)
         return on_console_command(previous_console, command, ...)
     end
@@ -241,4 +248,5 @@ function on_game_start()
     RegisterScriptCallback("actor_on_net_destroy", on_destroy)
     RegisterScriptCallback("save_state", on_save_state)
     hardcore_saves_transitions.install_load_hook()
+    hardcore_saves_retention.install()
 end

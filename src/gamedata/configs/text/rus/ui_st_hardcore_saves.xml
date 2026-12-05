@@ -15,4 +15,8 @@
     <string id="st_hardcore_saves_sleep_to_save"><text>ѕоспите, чтобы сохранить игру.</text></string>
     <string id="st_hardcore_saves_no_quickload"><text>Ѕыстра€ загрузка недоступна. ¬оспользуйтесь меню загрузки.</text></string>
     <string id="st_hardcore_saves_no_recovery"><text>јварийное сохранение Lua недоступно. ¬оспользуйтесь меню загрузки.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_latest_type"><text>ќставл€ть последнее сохранение каждого типа</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_latest_type_desc"><text>ѕереносит в архив старые видимые сохранени€ того же типа дл€ этого персонажа. —он, переход, аварийное сохранение движка и восстановление после ошибки Lua считаютс€ разными типами.</text></string>
+    <string id="ui_mcm_hardcore_saves_clear_on_sleep"><text>”бирать старые сохранени€ после сна</text></string>
+    <string id="ui_mcm_hardcore_saves_clear_on_sleep_desc"><text>ѕосле успешного сохранени€ сна переносит в архив старые видимые сохранени€ этого персонажа, включа€ другие типы. —охранени€ без отметки и сохранени€ других персонажей остаютс€ на месте.</text></string>
 </string_table>

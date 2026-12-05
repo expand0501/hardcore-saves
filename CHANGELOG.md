@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Add optional per-character retention for each checkpoint type.
+- Add optional cross-type retirement after a successful sleep checkpoint.
+- Give each character a separate sleep slot and retain retired saves in a recoverable archive.
+
 ## 0.1.1
 
 - Quickload uses the sleep checkpoint and leaves the game running when it is unavailable.

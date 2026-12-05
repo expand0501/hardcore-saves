@@ -30,3 +30,8 @@ Watch for Sleep Animation in the custom profile, and check that waking, HUD rest
 - Interrupt an archive before the checkpoint move or make the move fail. The root checkpoint and its Lua sidecar must stay together and load. A successful archive must contain both files with the same stem.
 - Quickload with only a sleep checkpoint, then without one. It must request the sleep slot in the first case and leave the game unpaused in the second. Check that disabling Hardcore Saves returns control to stock quickload.
 - On an isolated Quark save, exercise the Lua error dialog with an older `tempsave` present. Its reload must use the fresh dedicated recovery file or refuse if the write failed. The timed `tempsave` must still be blocked. Native crash saves must still work. A run without the Lua error dialog does not validate this path.
+
+### Retention checks
+
+- Both MCM switches default off. Same-type retention hides older visible checkpoints of the same character and type. The sleep cleanup switch hides older visible saves of all tracked types for that character after a committed sleep save. Previously hidden saves remain recoverable.
+- Exercise both switches independently, a failed sleep write, two characters using the same username, a legacy untagged save, a newer save written during cleanup, and a native crash followed by a safe load. Retired pairs must remain recoverable, and every unrelated checkpoint must stay visible.
