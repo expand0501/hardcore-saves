@@ -1,0 +1,132 @@
+-- Hardcore Saves 0.1.0 by Expand
+
+local SAVE_PATH = "$game_saves$"
+local ARCHIVE_DIR = "hardcore_saves_archive\\"
+local EXTENSIONS = { ".scoc", ".dds", ".scop" }
+local CHECKPOINT = ".scop"
+local STATE_VERSION = 1
+local pending
+
+function mark_save(data, enabled)
+    data.hardcore_saves_transition = nil
+    if not enabled or not level.present() then
+        return
+    end
+
+    -- While creating its transfer save, the engine has already moved the server actor to the
+    -- destination graph vertex. The client still reports the source level at this point.
+    local sim = alife()
+    local actor = sim and sim:actor()
+    local vertex_id = actor and actor.m_game_vertex_id
+    local graph = vertex_id and game_graph()
+    local vertex = graph and graph:valid_vertex_id(vertex_id) and graph:vertex(vertex_id)
+    if not vertex then
+        return
+    end
+
+    local destination = sim:level_name(vertex:level_id())
+    if destination and destination ~= level.name() then
+        data.hardcore_saves_transition = { version = STATE_VERSION, destination = destination }
+    end
+end
+
+function load_pending(data)
+    local marker = data.hardcore_saves_transition
+    pending = type(marker) == "table" and marker.version == STATE_VERSION and marker.destination or nil
+end
+
+function clear_pending()
+    pending = nil
+end
+
+local function exists(path)
+    local file = io.open(path, "rb")
+    if not file then
+        return false
+    end
+    file:close()
+    return true
+end
+
+local function move_file(fs, source, target)
+    fs:file_rename(source, target, false)
+    -- The engine API has no return value and can update its index even when the rename fails.
+    return exists(target) and not exists(source)
+end
+
+local function archive(fs, source, archive_base)
+    local moved = {}
+    for _, ext in ipairs(EXTENSIONS) do
+        local path = source .. ext
+        if exists(path) and (ext ~= ".dds" or fs:exist(path)) then
+            if not move_file(fs, path, archive_base .. ext) then
+                for i = #moved, 1, -1 do
+                    local moved_ext = moved[i]
+                    if not move_file(fs, archive_base .. moved_ext, source .. moved_ext) then
+                        printf("[Hardcore Saves] Could not restore archived sidecar %s", archive_base .. moved_ext)
+                    end
+                end
+                printf("[Hardcore Saves] Could not archive transition file %s", path)
+                return false
+            end
+            moved[#moved + 1] = ext
+        end
+    end
+    return moved[#moved] == CHECKPOINT
+end
+
+local function restore_continue(fs)
+    local saves = fs:file_list_open_ex(SAVE_PATH, bit_or(FS.FS_ListFiles, FS.FS_RootOnly), "*" .. CHECKPOINT)
+    if saves and saves:Size() > 0 then
+        saves:Sort(FS.FS_sort_by_modif_down)
+        local latest = saves:GetAt(0):NameShort():sub(1, -#CHECKPOINT - 1)
+        exec_console_cmd("load_last_save " .. latest)
+    end
+end
+
+function archive_pending(debug_log)
+    local destination = pending
+    pending = nil
+    if not destination or level.name() ~= destination then
+        return
+    end
+
+    local name = user_name()
+    if not name or name == "" or name:find("[\\/:]") then
+        printf("[Hardcore Saves] Could not identify the native transition save.")
+        return
+    end
+
+    local fs = getFS()
+    local source = fs:update_path(SAVE_PATH, name:lower() .. " - autosave")
+    if not source or not exists(source .. CHECKPOINT) then
+        printf("[Hardcore Saves] Expected transition checkpoint was missing after arrival in %s", destination)
+        return
+    end
+    local dir = fs:update_path(SAVE_PATH, ARCHIVE_DIR)
+    if not dir or not lfs or not lfs.mkdir then
+        printf("[Hardcore Saves] Could not open the transition archive directory.")
+        return
+    end
+    lfs.mkdir(dir:sub(1, -2))
+
+    local index, stamp = 1, tostring(os.time())
+    local target = dir .. stamp .. "_" .. index .. "_transition"
+    while exists(target .. CHECKPOINT) or exists(target .. ".scoc") or exists(target .. ".dds") do
+        index = index + 1
+        target = dir .. stamp .. "_" .. index .. "_transition"
+    end
+
+    -- The Lua sidecar was written through io.open and may need indexing before file_rename can see it.
+    fs:rescan_path(SAVE_PATH)
+    fs:rescan_pathes()
+    local archived = archive(fs, source, target)
+    fs:rescan_path(SAVE_PATH)
+    fs:rescan_pathes()
+    if archived then
+        restore_continue(fs)
+        if debug_log then
+            printf("[Hardcore Saves] archived transition checkpoint | %s", target)
+        end
+    end
+end

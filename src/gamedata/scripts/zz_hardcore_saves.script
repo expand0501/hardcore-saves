@@ -1,0 +1,192 @@
+-- Hardcore Saves 0.1.0 by Expand
+
+local defaults = { enabled = true, fixed_only = true, base_radius = 50, restrict_transitions = false, debug_log = false }
+local enabled, fixed_only, radius_squared, restrict_transitions, debug_log
+local installed, source, completed_source, fixed_dialog, wake_decision
+local match, lower = string.match, string.lower
+
+function option_default(key)
+    return defaults[key]
+end
+
+local function read_option(key)
+    local value = ui_mcm and ui_mcm.get and ui_mcm.get("hardcore_saves/" .. key)
+    if type(value) == type(defaults[key]) then
+        return value
+    end
+    return defaults[key]
+end
+
+local function load_options()
+    enabled = read_option("enabled")
+    fixed_only = read_option("fixed_only")
+    local radius = math.max(10, math.min(100, read_option("base_radius")))
+    radius_squared = radius * radius
+    restrict_transitions = read_option("restrict_transitions")
+    debug_log = read_option("debug_log")
+end
+
+local function log_decision(action, detail)
+    if debug_log then
+        printf("[Hardcore Saves] %s | %s", action, detail)
+    end
+end
+
+local function show_message(id)
+    if db.actor and actor_menu and actor_menu.set_msg then
+        actor_menu.set_msg(1, game.translate_string(id), 4)
+    end
+end
+
+local function reset_sleep()
+    source, completed_source, fixed_dialog, wake_decision = nil, nil, nil, nil
+end
+
+local function near_base(actor)
+    local bases = SIMBOARD and SIMBOARD.smarts_by_names
+    local pos = bases and actor:position()
+    if not pos then
+        return false
+    end
+
+    -- Run only for a completed portable sleep. Use the live position, not the smart's cached distance.
+    for _, smart in pairs(bases) do
+        if smart.is_on_actor_level and smart.props and (smart.props.base or 0) > 0 then
+            local base_pos = smart.position
+            if base_pos and pos:distance_to_sqr(base_pos) <= radius_squared then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function on_before_save_input(flags)
+    if not enabled or flags.ret then
+        return
+    end
+    flags.ret = true
+    show_message("st_hardcore_saves_sleep_to_save")
+    log_decision("blocked save input", "normal UI")
+end
+
+local function on_console_command(previous, command, ...)
+    if enabled and type(command) == "string" then
+        local verb, name = match(command, "^%s*(%S+)%s*(.-)%s*$")
+        if verb and lower(verb) == "save" then
+            if wake_decision and name == (user_name() or "") .. " - sleep" then
+                log_decision("allowed sleep save", completed_source or "unknown")
+                return previous(command, ...)
+            end
+            log_decision("blocked scripted save", name)
+            return
+        end
+    end
+    return previous(command, ...)
+end
+
+local function finish_fixed_dialog(...)
+    fixed_dialog = nil
+    return ...
+end
+
+local function finish_wake(...)
+    reset_sleep()
+    return ...
+end
+
+local function patch_sleep(dialog)
+    local sleep, sleep_in_zone, sleep_bag = dialog.sleep, dialog.sleep_in_zone, dialog.sleep_bag
+    local sleep_forced, dream, wake = dialog.sleep_forced, dialog.dream_callback, dialog.dream_callback2
+    if type(sleep) ~= "function" or type(sleep_in_zone) ~= "function" or type(sleep_bag) ~= "function"
+        or type(sleep_forced) ~= "function" or type(dream) ~= "function" or type(wake) ~= "function" then
+        return false
+    end
+
+    dialog.sleep = function(...)
+        source = fixed_dialog and "fixed" or "other"
+        return sleep(...)
+    end
+    dialog.sleep_in_zone = function(...)
+        fixed_dialog = true
+        return finish_fixed_dialog(sleep_in_zone(...))
+    end
+    dialog.sleep_bag = function(...)
+        source = "portable"
+        return sleep_bag(...)
+    end
+    dialog.sleep_forced = function(...)
+        source = "forced"
+        return sleep_forced(...)
+    end
+    dialog.dream_callback = function(...)
+        -- This callback advances time. Opening and cancelling the dialog never reaches it.
+        completed_source = source or "other"
+        source = nil
+        return dream(...)
+    end
+    dialog.dream_callback2 = function(...)
+        if enabled and completed_source then
+            local actor = db.actor
+            if actor and actor:alive() then
+                wake_decision = not fixed_only or completed_source == "fixed"
+                    or (completed_source == "portable" and near_base(actor))
+                if not wake_decision then
+                    log_decision("sleep ineligible", completed_source)
+                end
+            end
+        end
+        return finish_wake(wake(...))
+    end
+    return true
+end
+
+local function on_first_update()
+    reset_sleep()
+    load_options()
+    if enabled and restrict_transitions then
+        hardcore_saves_transitions.archive_pending(debug_log)
+    else
+        hardcore_saves_transitions.clear_pending()
+    end
+end
+
+local function on_save_state(data)
+    hardcore_saves_transitions.mark_save(data, enabled and restrict_transitions)
+end
+
+local function on_destroy()
+    reset_sleep()
+    hardcore_saves_transitions.clear_pending()
+end
+
+function on_game_start()
+    if installed then
+        return
+    end
+
+    local dialog = ui_sleep_dialog
+    local previous_console = exec_console_cmd
+    if not dialog or type(previous_console) ~= "function" or not patch_sleep(dialog) then
+        printf("[Hardcore Saves] Unsupported sleep or save scripts. Save restrictions were not installed.")
+        return
+    end
+
+    installed = true
+    enabled, fixed_only = defaults.enabled, defaults.fixed_only
+    restrict_transitions, debug_log = defaults.restrict_transitions, defaults.debug_log
+    radius_squared = defaults.base_radius * defaults.base_radius
+    _G.exec_console_cmd = function(command, ...)
+        return on_console_command(previous_console, command, ...)
+    end
+
+    if getFS():exist("$game_scripts$", "ish_campfire_saving.script") then
+        printf("[Hardcore Saves] YACS is installed. Disable its MO2 mod and any YACS no-quit variant.")
+    end
+    RegisterScriptCallback("on_before_save_input", on_before_save_input)
+    RegisterScriptCallback("on_option_change", load_options)
+    RegisterScriptCallback("actor_on_first_update", on_first_update)
+    RegisterScriptCallback("actor_on_net_destroy", on_destroy)
+    RegisterScriptCallback("save_state", on_save_state)
+    RegisterScriptCallback("load_state", hardcore_saves_transitions.load_pending)
+end

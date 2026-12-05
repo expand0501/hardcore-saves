@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<string_table>
+    <string id="ui_mcm_menu_hardcore_saves"><text>Хардкорные сохранения</text></string>
+    <string id="ui_mcm_hardcore_saves_credits"><text>Автор: Expand</text></string>
+    <string id="ui_mcm_hardcore_saves_enabled"><text>Хардкорные сохранения</text></string>
+    <string id="ui_mcm_hardcore_saves_enabled_desc"><text>Сохраняет игру после подходящего сна и блокирует обычные сохранения, в том числе сохранения по таймеру. Перед включением отключите YACS в MO2.</text></string>
+    <string id="ui_mcm_hardcore_saves_fixed_only"><text>Только стационарные кровати и базы</text></string>
+    <string id="ui_mcm_hardcore_saves_fixed_only_desc"><text>Сон в стационарных местах сохраняет игру везде. Спальники и переносные кровати сохраняют игру возле баз НПС. Сон от лекарств и потеря сознания не дают сохранение. Отключите настройку, чтобы сохраняться после любого завершённого сна.</text></string>
+    <string id="ui_mcm_hardcore_saves_base_radius"><text>Радиус базы (м)</text></string>
+    <string id="ui_mcm_hardcore_saves_base_radius_desc"><text>Максимальное расстояние от центра базы НПС на текущей карте, на котором сон в спальнике или переносной кровати сохраняет игру.</text></string>
+    <string id="ui_mcm_hardcore_saves_restrict_transitions"><text>Ограничить сохранения при переходе</text></string>
+    <string id="ui_mcm_hardcore_saves_restrict_transitions_desc"><text>После прибытия сохранение переносится в архив и исчезает из списка загрузки игры. Если настройка выключена, сохранение остаётся доступным.</text></string>
+    <string id="ui_mcm_hardcore_saves_debug_log"><text>Отладочный журнал</text></string>
+    <string id="ui_mcm_hardcore_saves_debug_log_desc"><text>Записывает в журнал X-Ray решения о сохранении и пути к архивным сохранениям.</text></string>
+    <string id="st_hardcore_saves_sleep_to_save"><text>Поспите, чтобы сохранить игру.</text></string>
+</string_table>

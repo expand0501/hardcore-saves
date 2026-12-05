@@ -1,0 +1,16 @@
+-- Hardcore Saves 0.1.0 by Expand
+
+function on_mcm_load()
+    local default = zz_hardcore_saves.option_default
+    return {
+        id = "hardcore_saves", sh = true, gr = {
+            { id = "title", type = "slide", link = "ui_options_slider_player", text = "ui_mcm_menu_hardcore_saves", size = {512, 50}, spacing = 20 },
+            { id = "credits", type = "desc", text = "ui_mcm_hardcore_saves_credits" },
+            { id = "enabled", type = "check", val = 1, def = default("enabled") },
+            { id = "fixed_only", type = "check", val = 1, def = default("fixed_only") },
+            { id = "base_radius", type = "track", val = 2, min = 10, max = 100, step = 5, def = default("base_radius") },
+            { id = "restrict_transitions", type = "check", val = 1, def = default("restrict_transitions") },
+            { id = "debug_log", type = "check", val = 1, def = default("debug_log") },
+        }
+    }
+end

@@ -1,0 +1,25 @@
+# Hardcore Saves
+
+Sleep checkpoints for GAMMA 0.9.5 and dev2. Expand approved the gameplay rules on 2026-12-05.
+
+- Hardcore Saves (MCM, on): block ordinary save inputs and scripted regular saves. Off: pass those paths through.
+- Fixed beds and bases only (MCM, on): fixed map sleep spots always qualify. Portable beds and bags qualify within the base radius of a map-defined base. Medicine and pass-outs do not qualify. Off: all completed sleeps qualify.
+- Base radius (MCM, 50 m): distance from the actor to a map-defined base on the current level.
+- Restrict location-change checkpoints (MCM, off): when enabled, keep the native transfer file until the destination starts updating, then archive the marked checkpoint. Off: use the regular transition save.
+- Fixed: native crash recovery and typed developer-console commands keep their engine behavior. Disable YACS and its alternate MO2 version before enabling this mod.
+
+## Verification plan
+
+Use isolated saves in `G.A.M.M.A` and a test copy of `v33 - going even crazier`. Check the normal engine and use Quark separately for native recovery when a reproducible crash test is available. A scenario is unclear if its underlying save or sleep action did not occur.
+
+| Scenario | Evidence |
+|---|---|
+| Ordinary saves | F5, menu save, F6 and any scripted save-and-quit leave no new checkpoint. A timed autosave attempt logs a blocked `tempsave` with debug on. |
+| Fixed bed | Complete a fixed-bed sleep outside a base. One `- sleep.scop` is written on wake and can be loaded. Cancelled sleep leaves its timestamp unchanged. |
+| Portable sleep | Repeat with a bag and furniture bed inside and outside the radius. Only the near-base sleeps advance the checkpoint. Apply a smaller radius live and repeat at the same spot. |
+| Medicine and pass-out | Complete both paths with fixed beds on and off. Only off permits a sleep checkpoint. A failed or cancelled sleep has no checkpoint. |
+| Transitions | With the option off, cross to another level and load the visible autosave. With it on, cross successfully, find the archive and verify Load Game and Continue. Cross twice and confirm both archives are intact. |
+| Recovery | Quark's native `fatal_ctd_save_<number>` remains visible and loadable. Typed `save` remains available for diagnostics. |
+| MCM and reload | Verify Apply, Reset and Discard, EN/RU strings, defaults without MCM, and normal game save behavior with the mod disabled. |
+
+Watch for Sleep Animation in the custom profile, and check that waking, HUD restoration and save loading still work.
