@@ -23,3 +23,10 @@ Use isolated saves in `G.A.M.M.A` and a test copy of `v33 - going even crazier`.
 | MCM and reload | Verify Apply, Reset and Discard, EN/RU strings, defaults without MCM, and normal game save behavior with the mod disabled. |
 
 Watch for Sleep Animation in the custom profile, and check that waking, HUD restoration and save loading still work.
+
+### 0.1.1 regression checks
+
+- Restore a renamed transition archive while a newer native autosave exists. The newer checkpoint and its sidecar must stay in place. Then cross normally with archiving on and verify that the actual native checkpoint is archived.
+- Interrupt an archive before the checkpoint move or make the move fail. The root checkpoint and its Lua sidecar must stay together and load. A successful archive must contain both files with the same stem.
+- Quickload with only a sleep checkpoint, then without one. It must request the sleep slot in the first case and leave the game unpaused in the second. Check that disabling Hardcore Saves returns control to stock quickload.
+- On an isolated Quark save, exercise the Lua error dialog with an older `tempsave` present. Its reload must use the fresh dedicated recovery file or refuse if the write failed. The timed `tempsave` must still be blocked. Native crash saves must still work. A run without the Lua error dialog does not validate this path.

@@ -13,4 +13,6 @@
     <string id="ui_mcm_hardcore_saves_debug_log"><text>Debug log</text></string>
     <string id="ui_mcm_hardcore_saves_debug_log_desc"><text>Write save decisions and archived checkpoint paths to the X-Ray log.</text></string>
     <string id="st_hardcore_saves_sleep_to_save"><text>Sleep to save your progress.</text></string>
+    <string id="st_hardcore_saves_no_quickload"><text>Quickload is unavailable. Use the Load Game menu.</text></string>
+    <string id="st_hardcore_saves_no_recovery"><text>The Lua recovery save is unavailable. Use the Load Game menu.</text></string>
 </string_table>

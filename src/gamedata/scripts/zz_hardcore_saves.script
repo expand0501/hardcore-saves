@@ -1,8 +1,9 @@
--- Hardcore Saves 0.1.0 by Expand
+-- Hardcore Saves 0.1.1 by Expand
 
 local defaults = { enabled = true, fixed_only = true, base_radius = 50, restrict_transitions = false, debug_log = false }
 local enabled, fixed_only, radius_squared, restrict_transitions, debug_log
 local installed, source, completed_source, fixed_dialog, wake_decision
+local recovery_name, recovery_armed
 local match, lower = string.match, string.lower
 
 function option_default(key)
@@ -70,10 +71,56 @@ local function on_before_save_input(flags)
     log_decision("blocked save input", "normal UI")
 end
 
+local function save_exists(name)
+    return getFS():exist("$game_saves$", name .. ".scop")
+end
+
+local function on_before_load_input(_, _, flags)
+    if not enabled or flags.ret then
+        return
+    end
+    flags.ret = true
+    local actor = db.actor
+    local name = (user_name() or "") .. " - sleep"
+    if actor and actor:alive() and save_exists(name) then
+        exec_console_cmd("load " .. name)
+    else
+        show_message("st_hardcore_saves_no_quickload")
+    end
+end
+
+local function on_lua_fatal_error()
+    if not enabled then
+        return
+    end
+    local prefix = (user_name() or "") .. " - lua recovery " .. os.time()
+    local index = 1
+    recovery_name = prefix .. "_" .. index
+    while save_exists(recovery_name) do
+        index = index + 1
+        recovery_name = prefix .. "_" .. index
+    end
+    recovery_armed = true
+end
+
 local function on_console_command(previous, command, ...)
     if enabled and type(command) == "string" then
         local verb, name = match(command, "^%s*(%S+)%s*(.-)%s*$")
-        if verb and lower(verb) == "save" then
+        verb = verb and lower(verb)
+        if recovery_name and (verb == "save" or verb == "load") and name == (user_name() or "") .. " - tempsave" then
+            if verb == "save" and recovery_armed then
+                recovery_armed = nil
+                return previous("save " .. recovery_name, ...)
+            elseif verb == "load" then
+                if not recovery_armed and save_exists(recovery_name) then
+                    return previous("load " .. recovery_name, ...)
+                end
+                show_message("st_hardcore_saves_no_recovery")
+                printf("[Hardcore Saves] Lua error recovery checkpoint was not written: %s", recovery_name)
+                return
+            end
+        end
+        if verb == "save" then
             if wake_decision and name == (user_name() or "") .. " - sleep" then
                 log_decision("allowed sleep save", completed_source or "unknown")
                 return previous(command, ...)
@@ -157,6 +204,7 @@ end
 
 local function on_destroy()
     reset_sleep()
+    recovery_name, recovery_armed = nil, nil
     hardcore_saves_transitions.clear_pending()
 end
 
@@ -184,9 +232,13 @@ function on_game_start()
         printf("[Hardcore Saves] YACS is installed. Disable its MO2 mod and any YACS no-quit variant.")
     end
     RegisterScriptCallback("on_before_save_input", on_before_save_input)
+    RegisterScriptCallback("on_before_load_input", on_before_load_input)
+    if type(COnLuaBindFatalError) == "function" then
+        RegisterScriptCallback("on_luabind_fatal_error", on_lua_fatal_error)
+    end
     RegisterScriptCallback("on_option_change", load_options)
     RegisterScriptCallback("actor_on_first_update", on_first_update)
     RegisterScriptCallback("actor_on_net_destroy", on_destroy)
     RegisterScriptCallback("save_state", on_save_state)
-    RegisterScriptCallback("load_state", hardcore_saves_transitions.load_pending)
+    hardcore_saves_transitions.install_load_hook()
 end

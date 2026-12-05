@@ -13,4 +13,6 @@
     <string id="ui_mcm_hardcore_saves_debug_log"><text>Отладочный журнал</text></string>
     <string id="ui_mcm_hardcore_saves_debug_log_desc"><text>Записывает в журнал X-Ray решения о сохранении и пути к архивным сохранениям.</text></string>
     <string id="st_hardcore_saves_sleep_to_save"><text>Поспите, чтобы сохранить игру.</text></string>
+    <string id="st_hardcore_saves_no_quickload"><text>Быстрая загрузка недоступна. Воспользуйтесь меню загрузки.</text></string>
+    <string id="st_hardcore_saves_no_recovery"><text>Аварийное сохранение Lua недоступно. Воспользуйтесь меню загрузки.</text></string>
 </string_table>

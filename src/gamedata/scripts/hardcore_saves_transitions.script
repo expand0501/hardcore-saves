@@ -1,11 +1,19 @@
--- Hardcore Saves 0.1.0 by Expand
+-- Hardcore Saves 0.1.1 by Expand
 
 local SAVE_PATH = "$game_saves$"
 local ARCHIVE_DIR = "hardcore_saves_archive\\"
-local EXTENSIONS = { ".scoc", ".dds", ".scop" }
+local SIDECAR = ".scoc"
+local SCREENSHOT = ".dds"
 local CHECKPOINT = ".scop"
 local STATE_VERSION = 1
-local pending
+local pending, loading_native_checkpoint
+
+local function native_stem(fs)
+    local name = user_name()
+    if name and name ~= "" and not name:find("[\\/:]") then
+        return fs:update_path(SAVE_PATH, name:lower() .. " - autosave")
+    end
+end
 
 function mark_save(data, enabled)
     data.hardcore_saves_transition = nil
@@ -30,9 +38,35 @@ function mark_save(data, enabled)
     end
 end
 
-function load_pending(data)
+local function load_pending(data)
     local marker = data.hardcore_saves_transition
-    pending = type(marker) == "table" and marker.version == STATE_VERSION and marker.destination or nil
+    if loading_native_checkpoint and type(marker) == "table" and marker.version == STATE_VERSION
+        and type(marker.destination) == "string" then
+        pending = marker.destination
+    end
+end
+
+local function finish_load(...)
+    loading_native_checkpoint = nil
+    return ...
+end
+
+function install_load_hook()
+    local storage = alife_storage_manager
+    local previous = storage and storage.CALifeStorageManager_load
+    if type(previous) ~= "function" then
+        printf("[Hardcore Saves] Transition archiving requires the Anomaly save-data loader.")
+        return
+    end
+    RegisterScriptCallback("load_state", load_pending)
+    -- The storage loader has the actual filename. The load_state event only has its Lua data.
+    storage.CALifeStorageManager_load = function(path, ...)
+        pending = nil
+        local stem = native_stem(getFS())
+        loading_native_checkpoint = stem and type(path) == "string"
+            and path:lower() == (stem .. CHECKPOINT):lower()
+        return finish_load(previous(path, ...))
+    end
 end
 
 function clear_pending()
@@ -54,33 +88,71 @@ local function move_file(fs, source, target)
     return exists(target) and not exists(source)
 end
 
-local function archive(fs, source, archive_base)
-    local moved = {}
-    for _, ext in ipairs(EXTENSIONS) do
-        local path = source .. ext
-        if exists(path) and (ext ~= ".dds" or fs:exist(path)) then
-            if not move_file(fs, path, archive_base .. ext) then
-                for i = #moved, 1, -1 do
-                    local moved_ext = moved[i]
-                    if not move_file(fs, archive_base .. moved_ext, source .. moved_ext) then
-                        printf("[Hardcore Saves] Could not restore archived sidecar %s", archive_base .. moved_ext)
-                    end
-                end
-                printf("[Hardcore Saves] Could not archive transition file %s", path)
-                return false
-            end
-            moved[#moved + 1] = ext
+local function copy_file(source, target)
+    local input = io.open(source, "rb")
+    if not input then
+        return false
+    end
+    local output = io.open(target, "wb")
+    if not output then
+        input:close()
+        return false
+    end
+
+    local size = input:seek("end")
+    local ready = size and size > 0 and input:seek("set", 0)
+    local written = 0
+    while ready and written < size do
+        local data = input:read(math.min(65536, size - written))
+        if not data or #data == 0 or not output:write(data) then
+            break
+        end
+        written = written + #data
+    end
+    input:close()
+    local closed = output:close()
+    if not ready or not closed or written ~= size then
+        return false
+    end
+    local copy = io.open(target, "rb")
+    if not copy then
+        return false
+    end
+    local copied_size = copy:seek("end")
+    copy:close()
+    return copied_size == size
+end
+
+local function archive(fs, source, target)
+    -- Keep the root save loadable until the archive sidecars are on disk. Moving the main
+    -- file commits the archive, so an interruption before the move leaves the root pair intact.
+    if not copy_file(source .. SIDECAR, target .. SIDECAR) then
+        printf("[Hardcore Saves] Could not copy transition save data: %s", source .. SIDECAR)
+        return false
+    end
+    if not move_file(fs, source .. CHECKPOINT, target .. CHECKPOINT) then
+        printf("[Hardcore Saves] Could not archive transition checkpoint: %s", source .. CHECKPOINT)
+        return false
+    end
+    if fs:exist(source .. SIDECAR) then
+        fs:file_delete(source .. SIDECAR)
+    end
+    if exists(source .. SCREENSHOT) then
+        if copy_file(source .. SCREENSHOT, target .. SCREENSHOT) and fs:exist(source .. SCREENSHOT) then
+            fs:file_delete(source .. SCREENSHOT)
         end
     end
-    return moved[#moved] == CHECKPOINT
+    return true
 end
 
 local function restore_continue(fs)
     local saves = fs:file_list_open_ex(SAVE_PATH, bit_or(FS.FS_ListFiles, FS.FS_RootOnly), "*" .. CHECKPOINT)
     if saves and saves:Size() > 0 then
         saves:Sort(FS.FS_sort_by_modif_down)
-        local latest = saves:GetAt(0):NameShort():sub(1, -#CHECKPOINT - 1)
-        exec_console_cmd("load_last_save " .. latest)
+        local latest = saves:GetAt(0)
+        if latest then
+            exec_console_cmd("load_last_save " .. latest:NameShort():sub(1, -#CHECKPOINT - 1))
+        end
     end
 end
 
@@ -91,14 +163,8 @@ function archive_pending(debug_log)
         return
     end
 
-    local name = user_name()
-    if not name or name == "" or name:find("[\\/:]") then
-        printf("[Hardcore Saves] Could not identify the native transition save.")
-        return
-    end
-
     local fs = getFS()
-    local source = fs:update_path(SAVE_PATH, name:lower() .. " - autosave")
+    local source = native_stem(fs)
     if not source or not exists(source .. CHECKPOINT) then
         printf("[Hardcore Saves] Expected transition checkpoint was missing after arrival in %s", destination)
         return
@@ -112,12 +178,12 @@ function archive_pending(debug_log)
 
     local index, stamp = 1, tostring(os.time())
     local target = dir .. stamp .. "_" .. index .. "_transition"
-    while exists(target .. CHECKPOINT) or exists(target .. ".scoc") or exists(target .. ".dds") do
+    while exists(target .. CHECKPOINT) or exists(target .. SIDECAR) or exists(target .. SCREENSHOT) do
         index = index + 1
         target = dir .. stamp .. "_" .. index .. "_transition"
     end
 
-    -- The Lua sidecar was written through io.open and may need indexing before file_rename can see it.
+    -- Index the Lua sidecar so the original can be cleaned up after the archive is committed.
     fs:rescan_path(SAVE_PATH)
     fs:rescan_pathes()
     local archived = archive(fs, source, target)
