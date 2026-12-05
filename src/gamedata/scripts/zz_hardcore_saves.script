@@ -1,14 +1,15 @@
--- Hardcore Saves 0.2.1 by Expand
+-- Hardcore Saves 0.2.2 by Expand
 
 local defaults = {
     enabled = true, fixed_only = true, base_radius = 50, restrict_transitions = false,
     keep_sleep = false, keep_transfer = false, keep_crash = false, keep_recovery = false,
-    clear_on_sleep = false, debug_log = false
+    clear_on_sleep = false, allow_autosaves = false, debug_log = false
 }
 local enabled, fixed_only, radius_squared, restrict_transitions, debug_log
 local keep_transfer
 local installed, source, completed_source, fixed_dialog, wake_decision
 local recovery_name, recovery_armed
+local allow_autosaves, in_autosave_timer
 local match, lower = string.match, string.lower
 
 function option_default(key)
@@ -37,6 +38,7 @@ local function load_options()
     local radius = math.max(10, math.min(100, read_option("base_radius")))
     radius_squared = radius * radius
     restrict_transitions = read_option("restrict_transitions")
+    allow_autosaves = read_option("allow_autosaves")
     debug_log = read_option("debug_log")
     apply_retention(read_option)
 end
@@ -121,11 +123,14 @@ local function on_console_command(previous, command, ...)
     if enabled and type(command) == "string" then
         local verb, name = match(command, "^%s*(%S+)%s*(.-)%s*$")
         verb = verb and lower(verb)
-        if recovery_name and (verb == "save" or verb == "load") and name == (user_name() or "") .. " - tempsave" then
+        if (recovery_name or in_autosave_timer) and (verb == "save" or verb == "load") and name == (user_name() or "") .. " - tempsave" then
             if verb == "save" and recovery_armed then
                 recovery_armed = nil
                 return previous("save " .. recovery_name, ...)
-            elseif verb == "load" then
+            elseif verb == "save" and in_autosave_timer then
+                log_decision("allowed timed autosave", name)
+                return previous(command, ...)
+            elseif verb == "load" and recovery_name then
                 if not recovery_armed and save_exists(recovery_name) then
                     return previous("load " .. recovery_name, ...)
                 end
@@ -144,6 +149,33 @@ local function on_console_command(previous, command, ...)
         end
     end
     return previous(command, ...)
+end
+
+local function finish_autosave(previous_scope, ok, ...)
+    in_autosave_timer = previous_scope
+    if not ok then
+        error((...), 0)
+    end
+    return ...
+end
+
+local function patch_autosave()
+    local timer = game_autosave_new
+    local autosave = timer and timer.autosave
+    if type(autosave) ~= "function" then
+        printf("[Hardcore Saves] Timed autosaves require the Anomaly autosave timer.")
+        return
+    end
+    -- The timer captures this function on the first actor update. Scope the exception to
+    -- that call, since the Lua error dialog and other scripts can use the same filename.
+    timer.autosave = function(...)
+        if not enabled or not allow_autosaves then
+            return autosave(...)
+        end
+        local previous_scope = in_autosave_timer
+        in_autosave_timer = true
+        return finish_autosave(previous_scope, pcall(autosave, ...))
+    end
 end
 
 local function finish_fixed_dialog(...)
@@ -234,12 +266,13 @@ function on_game_start()
 
     installed = true
     enabled, fixed_only = defaults.enabled, defaults.fixed_only
-    restrict_transitions, debug_log = defaults.restrict_transitions, defaults.debug_log
+    restrict_transitions, allow_autosaves, debug_log = defaults.restrict_transitions, defaults.allow_autosaves, defaults.debug_log
     radius_squared = defaults.base_radius * defaults.base_radius
     apply_retention(option_default)
     _G.exec_console_cmd = function(command, ...)
         return on_console_command(previous_console, command, ...)
     end
+    patch_autosave()
 
     if getFS():exist("$game_scripts$", "ish_campfire_saving.script") then
         printf("[Hardcore Saves] YACS is installed. Disable its MO2 mod and any YACS no-quit variant.")

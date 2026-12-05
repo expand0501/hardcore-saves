@@ -3,7 +3,7 @@
     <string id="ui_mcm_menu_hardcore_saves"><text>Hardcore Saves</text></string>
     <string id="ui_mcm_hardcore_saves_credits"><text>By Expand</text></string>
     <string id="ui_mcm_hardcore_saves_enabled"><text>Hardcore Saves</text></string>
-    <string id="ui_mcm_hardcore_saves_enabled_desc"><text>Save after eligible sleep and block regular saves, including timed autosaves. Disable YACS in MO2 before using this mod.</text></string>
+    <string id="ui_mcm_hardcore_saves_enabled_desc"><text>Save after eligible sleep and block regular saves. Timed autosaves can be allowed separately. Disable YACS in MO2 before using this mod.</text></string>
     <string id="ui_mcm_hardcore_saves_fixed_only"><text>Fixed beds and bases only</text></string>
     <string id="ui_mcm_hardcore_saves_fixed_only_desc"><text>Save at fixed sleep spots anywhere. Sleeping bags and placed beds save near map-defined NPC bases. Medicine-induced sleep and pass-outs do not save. Turn this off to save after any completed sleep.</text></string>
     <string id="ui_mcm_hardcore_saves_base_radius"><text>Base radius (m)</text></string>
@@ -15,14 +15,17 @@
     <string id="st_hardcore_saves_sleep_to_save"><text>Sleep to save your progress.</text></string>
     <string id="st_hardcore_saves_no_quickload"><text>Quickload is unavailable. Use the Load Game menu.</text></string>
     <string id="st_hardcore_saves_no_recovery"><text>The Lua recovery save is unavailable. Use the Load Game menu.</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_sleep"><text>Keep latest sleep checkpoint</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_sleep"><text>Sleep save</text></string>
     <string id="ui_mcm_hardcore_saves_keep_sleep_desc"><text>After a successful sleep save, archive this character's older sleep checkpoints.</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_transfer"><text>Keep latest location-transfer checkpoint</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_transfer"><text>Level transition</text></string>
     <string id="ui_mcm_hardcore_saves_keep_transfer_desc"><text>After arrival, archive this character's older location-transfer checkpoints.</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_crash"><text>Keep latest native crash save</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_crash"><text>Crash save</text></string>
     <string id="ui_mcm_hardcore_saves_keep_crash_desc"><text>In a healthy session, archive this character's older native crash saves. The engine has its own crash-save rotation.</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_recovery"><text>Keep latest Lua recovery save</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_recovery_desc"><text>Keep the newest Lua error recovery save for this character and archive older ones.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_recovery"><text>Recovery save</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_recovery_desc"><text>Archive older saves made by the Lua error recovery dialog. Engine crash saves use their own checkbox.</text></string>
     <string id="ui_mcm_hardcore_saves_clear_on_sleep"><text>Retire older saves after sleeping</text></string>
     <string id="ui_mcm_hardcore_saves_clear_on_sleep_desc"><text>After a new sleep save is written, archive older visible saves that belong to this character, including other save types. Untagged saves and other characters are skipped.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_only_last"><text>Keep only last save for:</text></string>
+    <string id="ui_mcm_hardcore_saves_allow_autosaves"><text>Allow timed autosaves</text></string>
+    <string id="ui_mcm_hardcore_saves_allow_autosaves_desc"><text>Allow the built-in timed tempsave while Hardcore Saves is enabled. Set Autosave every X min in the game options to a positive interval.</text></string>
 </string_table>

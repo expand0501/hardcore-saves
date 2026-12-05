@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- Group the four retention checkboxes under Keep only last save for.
+- Add an off-by-default option to allow Anomaly's timed autosaves with Hardcore Saves active.
+
 ## 0.2.1
 
 - Replace the shared retention switch with separate options for sleep, location transfer, native crash saves, and Lua recovery. All four default off.

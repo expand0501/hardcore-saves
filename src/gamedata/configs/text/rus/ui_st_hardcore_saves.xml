@@ -3,7 +3,7 @@
     <string id="ui_mcm_menu_hardcore_saves"><text>Хардкорные сохранения</text></string>
     <string id="ui_mcm_hardcore_saves_credits"><text>Автор: Expand</text></string>
     <string id="ui_mcm_hardcore_saves_enabled"><text>Хардкорные сохранения</text></string>
-    <string id="ui_mcm_hardcore_saves_enabled_desc"><text>Сохраняет игру после подходящего сна и блокирует обычные сохранения, в том числе сохранения по таймеру. Перед включением отключите YACS в MO2.</text></string>
+    <string id="ui_mcm_hardcore_saves_enabled_desc"><text>Сохраняет игру после подходящего сна и блокирует обычные сохранения. Сохранения по таймеру можно разрешить отдельно. Перед включением отключите YACS в MO2.</text></string>
     <string id="ui_mcm_hardcore_saves_fixed_only"><text>Только стационарные кровати и базы</text></string>
     <string id="ui_mcm_hardcore_saves_fixed_only_desc"><text>Сон в стационарных местах сохраняет игру везде. Спальники и переносные кровати сохраняют игру возле баз НПС. Сон от лекарств и потеря сознания не дают сохранение. Отключите настройку, чтобы сохраняться после любого завершённого сна.</text></string>
     <string id="ui_mcm_hardcore_saves_base_radius"><text>Радиус базы (м)</text></string>
@@ -15,14 +15,17 @@
     <string id="st_hardcore_saves_sleep_to_save"><text>Поспите, чтобы сохранить игру.</text></string>
     <string id="st_hardcore_saves_no_quickload"><text>Быстрая загрузка недоступна. Воспользуйтесь меню загрузки.</text></string>
     <string id="st_hardcore_saves_no_recovery"><text>Аварийное сохранение Lua недоступно. Воспользуйтесь меню загрузки.</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_sleep"><text>Оставлять последнее сохранение после сна</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_sleep"><text>Сохранение после сна</text></string>
     <string id="ui_mcm_hardcore_saves_keep_sleep_desc"><text>После успешного сохранения сна переносит в архив старые сохранения сна этого персонажа.</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_transfer"><text>Оставлять последнее сохранение при переходе</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_transfer"><text>Переход между локациями</text></string>
     <string id="ui_mcm_hardcore_saves_keep_transfer_desc"><text>После прибытия переносит в архив старые сохранения при переходе этого персонажа.</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_crash"><text>Оставлять последнее аварийное сохранение движка</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_crash"><text>Аварийное сохранение</text></string>
     <string id="ui_mcm_hardcore_saves_keep_crash_desc"><text>В стабильной игровой сессии убирает в архив старые аварийные сохранения этого персонажа. Движок также использует собственную ротацию.</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_recovery"><text>Оставлять последнее восстановление после ошибки Lua</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_recovery_desc"><text>Оставляет последнее сохранение после ошибки Lua для этого персонажа и переносит старые в архив.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_recovery"><text>Сохранение для восстановления</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_recovery_desc"><text>Переносит в архив старые сохранения, созданные окном восстановления после ошибки Lua. Для аварийных сохранений движка есть отдельная настройка.</text></string>
     <string id="ui_mcm_hardcore_saves_clear_on_sleep"><text>Убирать старые сохранения после сна</text></string>
     <string id="ui_mcm_hardcore_saves_clear_on_sleep_desc"><text>После успешного сохранения сна переносит в архив старые видимые сохранения этого персонажа, включая другие типы. Сохранения без отметки и сохранения других персонажей остаются на месте.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_only_last"><text>Оставлять только последнее сохранение для:</text></string>
+    <string id="ui_mcm_hardcore_saves_allow_autosaves"><text>Разрешить сохранения по таймеру</text></string>
+    <string id="ui_mcm_hardcore_saves_allow_autosaves_desc"><text>Разрешает встроенное сохранение tempsave. Укажите интервал больше нуля в настройке автосохранения в меню игры.</text></string>
 </string_table>

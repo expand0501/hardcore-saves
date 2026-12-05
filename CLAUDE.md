@@ -42,3 +42,8 @@ Watch for Sleep Animation in the custom profile, and check that waking, HUD rest
 - In the transfer scenario, complete the actual arrival with location-change archiving both on and off. The newly loaded transfer must still be recoverable. In the recovery scenarios, load into a healthy session and verify deferred retirement for the enabled type only.
 - Confirm the separate cross-type sleep switch still archives older owned saves across types after a complete sleep write.
 - With Save Name Change enabled, load before the actor spawns and cross a level with a character name different from the native autosave prefix. Load a renamed copy of a marked transfer and confirm it cannot move the native slot.
+
+### Timed autosave checks
+
+- With Allow timed autosaves (MCM, off by default) off, the built-in timer cannot write `tempsave`. With it on, the same timer can write `tempsave` at the configured game interval. The game interval remains authoritative, including its off state.
+- Apply the new option in a running session. Verify that ordinary manual and scripted saves stay blocked and that the Lua error dialog still writes and loads its own recovery save. A direct scripted request named `tempsave` outside the built-in timer must not use the exception.
