@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3
+
+- Use readable sleep save names and keep character ownership in the save data. Existing sleep saves still load.
+- Call level-transition autosaves by name in MCM.
+
 ## 0.2.2
 
 - Group the four retention checkboxes under Keep only last save for.

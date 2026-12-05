@@ -1,4 +1,4 @@
-Hardcore Saves 0.2.2 by Expand
+Hardcore Saves 0.2.3 by Expand
 
 Install in MO2. Disable 203- YACS Better Campfire Saves and the G.A.M.M.A.
 YACS no quit variant if enabled. Enable one copy of Hardcore Saves.
@@ -6,6 +6,8 @@ YACS no quit variant if enabled. Enable one copy of Hardcore Saves.
 Hardcore Saves is enabled by default. It blocks quicksave, menu saves, F6,
 and regular scripted saves. Sleep saves use the
 character's own sleep slot and are written after waking.
+New saves use readable names such as stalker - sleep. A number is added when
+the base name is occupied. Existing sleep saves with long names still load.
 Quickload loads this sleep slot while you are alive. Use Load Game for other
 checkpoints or after death.
 
@@ -18,8 +20,8 @@ map-defined NPC base on the current map. Medicine-induced sleep and pass-outs
 do not qualify. With the option off, any completed sleep can save. You can
 change the radius in MCM. Disabling Hardcore Saves restores ordinary saves.
 
-Restrict location-change checkpoints is off by default. When on, after
-arrival the mod archives the travel checkpoint and its save data under
+Restrict level-transition autosaves is off by default. When on, after
+arrival the mod archives the autosave and its save data under
 savedgames\hardcore_saves_archive. A checkpoint remains available if the
 transition fails before arrival. Move archived files back into savedgames to
 recover them manually, keeping the matching filenames and extensions.

@@ -1,4 +1,4 @@
--- Hardcore Saves 0.2.2 by Expand
+-- Hardcore Saves 0.2.3 by Expand
 
 function on_mcm_load()
     local default = zz_hardcore_saves.option_default

@@ -8,8 +8,8 @@
     <string id="ui_mcm_hardcore_saves_fixed_only_desc"><text>Save at fixed sleep spots anywhere. Sleeping bags and placed beds save near map-defined NPC bases. Medicine-induced sleep and pass-outs do not save. Turn this off to save after any completed sleep.</text></string>
     <string id="ui_mcm_hardcore_saves_base_radius"><text>Base radius (m)</text></string>
     <string id="ui_mcm_hardcore_saves_base_radius_desc"><text>Maximum distance from the base center at which a sleeping bag or placed bed can save. Applies to NPC bases on your current map.</text></string>
-    <string id="ui_mcm_hardcore_saves_restrict_transitions"><text>Restrict location-change checkpoints</text></string>
-    <string id="ui_mcm_hardcore_saves_restrict_transitions_desc"><text>Archive the transfer checkpoint after you arrive so it is removed from the Load Game list. When off, the engine keeps the normal checkpoint.</text></string>
+    <string id="ui_mcm_hardcore_saves_restrict_transitions"><text>Restrict level-transition autosaves</text></string>
+    <string id="ui_mcm_hardcore_saves_restrict_transitions_desc"><text>Archive the level-transition autosave after you arrive, hiding it from the Load Game list. When off, the autosave stays visible.</text></string>
     <string id="ui_mcm_hardcore_saves_debug_log"><text>Debug log</text></string>
     <string id="ui_mcm_hardcore_saves_debug_log_desc"><text>Write save decisions and archived checkpoint paths to the X-Ray log.</text></string>
     <string id="st_hardcore_saves_sleep_to_save"><text>Sleep to save your progress.</text></string>
@@ -18,7 +18,7 @@
     <string id="ui_mcm_hardcore_saves_keep_sleep"><text>Sleep save</text></string>
     <string id="ui_mcm_hardcore_saves_keep_sleep_desc"><text>After a successful sleep save, archive this character's older sleep checkpoints.</text></string>
     <string id="ui_mcm_hardcore_saves_keep_transfer"><text>Level transition</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_transfer_desc"><text>After arrival, archive this character's older location-transfer checkpoints.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_transfer_desc"><text>After arrival, archive this character's older level-transition autosaves.</text></string>
     <string id="ui_mcm_hardcore_saves_keep_crash"><text>Crash save</text></string>
     <string id="ui_mcm_hardcore_saves_keep_crash_desc"><text>In a healthy session, archive this character's older native crash saves. The engine has its own crash-save rotation.</text></string>
     <string id="ui_mcm_hardcore_saves_keep_recovery"><text>Recovery save</text></string>

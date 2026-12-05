@@ -47,3 +47,9 @@ Watch for Sleep Animation in the custom profile, and check that waking, HUD rest
 
 - With Allow timed autosaves (MCM, off by default) off, the built-in timer cannot write `tempsave`. With it on, the same timer can write `tempsave` at the configured game interval. The game interval remains authoritative, including its off state.
 - Apply the new option in a running session. Verify that ordinary manual and scripted saves stay blocked and that the Lua error dialog still writes and loads its own recovery save. A direct scripted request named `tempsave` outside the built-in timer must not use the exception.
+
+### Sleep filename checks
+
+- Sleep as two characters with the same displayed name. Verify readable filenames, no overwrite of the other character's save, and correct quickload for each character. A legacy save with a character ID in its filename must still load and remain eligible for the existing retention rules.
+- With cleanup on, verify the mod uses a free filename and keeps the old save after a failed write. With cleanup off, verify a subsequent sleep reuses the current character's readable slot.
+- Verify that the MCM level-change option and tooltip call it a level-transition autosave.

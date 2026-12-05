@@ -8,8 +8,8 @@
     <string id="ui_mcm_hardcore_saves_fixed_only_desc"><text>Сон в стационарных местах сохраняет игру везде. Спальники и переносные кровати сохраняют игру возле баз НПС. Сон от лекарств и потеря сознания не дают сохранение. Отключите настройку, чтобы сохраняться после любого завершённого сна.</text></string>
     <string id="ui_mcm_hardcore_saves_base_radius"><text>Радиус базы (м)</text></string>
     <string id="ui_mcm_hardcore_saves_base_radius_desc"><text>Максимальное расстояние от центра базы НПС на текущей карте, на котором сон в спальнике или переносной кровати сохраняет игру.</text></string>
-    <string id="ui_mcm_hardcore_saves_restrict_transitions"><text>Ограничить сохранения при переходе</text></string>
-    <string id="ui_mcm_hardcore_saves_restrict_transitions_desc"><text>После прибытия сохранение переносится в архив и исчезает из списка загрузки игры. Если настройка выключена, сохранение остаётся доступным.</text></string>
+    <string id="ui_mcm_hardcore_saves_restrict_transitions"><text>Ограничить автосохранения при переходе</text></string>
+    <string id="ui_mcm_hardcore_saves_restrict_transitions_desc"><text>После прибытия автосохранение переносится в архив и исчезает из списка загрузки игры. Если настройка выключена, автосохранение остаётся доступным.</text></string>
     <string id="ui_mcm_hardcore_saves_debug_log"><text>Отладочный журнал</text></string>
     <string id="ui_mcm_hardcore_saves_debug_log_desc"><text>Записывает в журнал X-Ray решения о сохранении и пути к архивным сохранениям.</text></string>
     <string id="st_hardcore_saves_sleep_to_save"><text>Поспите, чтобы сохранить игру.</text></string>
@@ -18,7 +18,7 @@
     <string id="ui_mcm_hardcore_saves_keep_sleep"><text>Сохранение после сна</text></string>
     <string id="ui_mcm_hardcore_saves_keep_sleep_desc"><text>После успешного сохранения сна переносит в архив старые сохранения сна этого персонажа.</text></string>
     <string id="ui_mcm_hardcore_saves_keep_transfer"><text>Переход между локациями</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_transfer_desc"><text>После прибытия переносит в архив старые сохранения при переходе этого персонажа.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_transfer_desc"><text>После прибытия переносит в архив старые автосохранения при переходе этого персонажа.</text></string>
     <string id="ui_mcm_hardcore_saves_keep_crash"><text>Аварийное сохранение</text></string>
     <string id="ui_mcm_hardcore_saves_keep_crash_desc"><text>В стабильной игровой сессии убирает в архив старые аварийные сохранения этого персонажа. Движок также использует собственную ротацию.</text></string>
     <string id="ui_mcm_hardcore_saves_keep_recovery"><text>Сохранение для восстановления</text></string>

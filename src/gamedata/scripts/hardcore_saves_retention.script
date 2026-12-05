@@ -1,4 +1,4 @@
--- Hardcore Saves 0.2.2 by Expand
+-- Hardcore Saves 0.2.3 by Expand
 
 local SAVE_PATH = "$game_saves$"
 local EVENT = "hardcore_saves_retention"
@@ -6,59 +6,13 @@ local TYPES = { sleep = true, transfer = true, crash = true, recovery = true, ot
 local campaign, writing, written_kind, written_token
 local enabled, keep_by_kind, sleep_cleanup, debug_log
 local jobs = {}
-local sleep_serial = 0
+local requested_sleep
 
 local function owner_id()
     if not campaign then
         campaign = string.format("%d_%d_%08x_%08x", os.time(), time_global(), math.random(0, 0x7fffffff), math.random(0, 0x7fffffff))
     end
     return campaign
-end
-
-local function character_sleep_name()
-    return (user_name() or "Player") .. " - sleep - " .. campaign
-end
-
-local function is_sleep_name(name, base)
-    return name == base or (name:sub(1, #base) == base and name:sub(#base + 1):match("^ %- %d+_%d+$") ~= nil)
-end
-
-function sleep_name(create)
-    if create then
-        owner_id()
-    end
-    if campaign then
-        local name = character_sleep_name()
-        if create and not keep_by_kind.sleep and not sleep_cleanup then
-            return name
-        end
-        local fs = getFS()
-        if create then
-            -- A new filename prevents an older main file from passing the completion check
-            -- if X-Ray could write the Lua sidecar but could not open the main save for writing.
-            local target
-            repeat
-                sleep_serial = sleep_serial + 1
-                target = name .. " - " .. os.time() .. "_" .. sleep_serial
-            until not fs:exist(SAVE_PATH, target .. ".scop") and not fs:exist(SAVE_PATH, target .. ".scoc")
-            return target
-        end
-        local base = name:lower()
-        local list = fs:file_list_open_ex(SAVE_PATH, bit_or(FS.FS_ListFiles, FS.FS_RootOnly), base .. "*.scop")
-        if list then
-            list:Sort(FS.FS_sort_by_modif_down)
-            for i = 0, list:Size() - 1 do
-                local entry = list:GetAt(i)
-                local stem = entry and entry:NameShort():lower():match("^(.-)%.scop$")
-                if stem and is_sleep_name(stem, base) then
-                    return stem
-                end
-            end
-        end
-    end
-    if not create and not keep_by_kind.sleep and not sleep_cleanup then
-        return (user_name() or "") .. " - sleep"
-    end
 end
 
 local function save_stem(filename)
@@ -83,7 +37,8 @@ function mark_save(data, restrict_transitions)
         kind = "crash"
     elseif writing:match(" %- lua recovery %d+_%d+$") then
         kind = "recovery"
-    elseif writing:find(" - sleep - ", 1, true) and db.actor and is_sleep_name(writing, character_sleep_name():lower()) then
+    elseif writing == requested_sleep then
+        requested_sleep = nil
         kind = "sleep"
     end
 
@@ -124,6 +79,71 @@ local function owned_kind(fs, name, archived)
     if TYPES[kind] then
         return kind, token
     end
+end
+
+local function existing_sleep_name(fs, base, include_legacy)
+    local list = fs:file_list_open_ex(SAVE_PATH, bit_or(FS.FS_ListFiles, FS.FS_RootOnly), base .. "*.scop")
+    if not list then
+        return
+    end
+    list:Sort(FS.FS_sort_by_modif_down)
+    local legacy_suffix = " - " .. campaign
+    for i = 0, list:Size() - 1 do
+        local entry = list:GetAt(i)
+        local stem = entry and save_stem(entry:NameShort())
+        if stem and stem:sub(1, #base) == base then
+            local suffix = stem:sub(#base + 1)
+            local readable = suffix == "" or suffix:match("^ %d+$")
+            local legacy = include_legacy and suffix:sub(1, #legacy_suffix) == legacy_suffix
+            if (readable or legacy) and owned_kind(fs, stem) == "sleep" then
+                return stem
+            end
+        end
+    end
+end
+
+local function slot_in_use(fs, stem)
+    stem = stem:lower()
+    if fs:exist(SAVE_PATH, stem .. ".scop") then
+        return true
+    end
+    -- Lua writes its sidecar outside the engine index. A failed save can leave it behind.
+    local file = io.open(fs:update_path(SAVE_PATH, stem .. ".scoc"), "rb")
+        or io.open(fs:update_path(SAVE_PATH, stem .. ".scop"), "rb")
+    if file then
+        file:close()
+        return true
+    end
+    return false
+end
+
+function sleep_name(create)
+    local name = (user_name() or "Player") .. " - sleep"
+    local base = name:lower()
+    local fresh_slot = keep_by_kind.sleep or sleep_cleanup
+    local fs = getFS()
+    if not create then
+        if campaign then
+            return existing_sleep_name(fs, base, true)
+        end
+        return not fresh_slot and name or nil
+    end
+
+    owner_id()
+    local existing = not fresh_slot and existing_sleep_name(fs, base, false)
+    if existing then
+        requested_sleep = existing
+        return existing
+    end
+
+    -- A new filename keeps the old save intact until a retention-enabled write succeeds.
+    local target, index = name, 1
+    while slot_in_use(fs, target) do
+        index = index + 1
+        target = name .. " " .. index
+    end
+    requested_sleep = target:lower()
+    return target
 end
 
 local function checkpoint_written(fs, name, archived)
@@ -248,6 +268,7 @@ end
 
 function clear()
     campaign, writing, written_kind, written_token = nil, nil, nil, nil
+    requested_sleep = nil
     jobs = {}
     RemoveTimeEvent(EVENT, EVENT)
 end

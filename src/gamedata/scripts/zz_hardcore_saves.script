@@ -1,4 +1,4 @@
--- Hardcore Saves 0.2.2 by Expand
+-- Hardcore Saves 0.2.3 by Expand
 
 local defaults = {
     enabled = true, fixed_only = true, base_radius = 50, restrict_transitions = false,
@@ -97,8 +97,8 @@ local function on_before_load_input(_, _, flags)
     end
     flags.ret = true
     local actor = db.actor
-    local name = hardcore_saves_retention.sleep_name(false)
-    if actor and actor:alive() and name and save_exists(name) then
+    local name = actor and actor:alive() and hardcore_saves_retention.sleep_name(false)
+    if name and save_exists(name) then
         exec_console_cmd("load " .. name)
     else
         show_message("st_hardcore_saves_no_quickload")
