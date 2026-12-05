@@ -35,3 +35,10 @@ Watch for Sleep Animation in the custom profile, and check that waking, HUD rest
 
 - Both MCM switches default off. Same-type retention hides older visible checkpoints of the same character and type. The sleep cleanup switch hides older visible saves of all tracked types for that character after a committed sleep save. Previously hidden saves remain recoverable.
 - Exercise both switches independently, a failed sleep write, two characters using the same username, a legacy untagged save, a newer save written during cleanup, and a native crash followed by a safe load. Retired pairs must remain recoverable, and every unrelated checkpoint must stay visible.
+
+### Individual retention checks
+
+- Enable each of the four new MCM switches alone. Only that type's older visible checkpoints for the current character should be archived. With all four off, no same-type retirement runs.
+- In the transfer scenario, complete the actual arrival with location-change archiving both on and off. The newly loaded transfer must still be recoverable. In the recovery scenarios, load into a healthy session and verify deferred retirement for the enabled type only.
+- Confirm the separate cross-type sleep switch still archives older owned saves across types after a complete sleep write.
+- With Save Name Change enabled, load before the actor spawns and cross a level with a character name different from the native autosave prefix. Load a renamed copy of a marked transfer and confirm it cannot move the native slot.

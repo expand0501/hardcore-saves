@@ -1,4 +1,4 @@
-Hardcore Saves 0.2.0 by Expand
+Hardcore Saves 0.2.1 by Expand
 
 Install in MO2. Disable 203- YACS Better Campfire Saves and the G.A.M.M.A.
 YACS no quit variant if enabled. Enable one copy of Hardcore Saves.
@@ -26,10 +26,12 @@ commands retain their engine behavior. On engines with the Lua safety dialog,
 its reload button uses a fresh <name> - lua recovery checkpoint. If that
 checkpoint could not be written, use Load Game to pick an existing one.
 
-Both retention switches default off. Keep latest checkpoint of each type
-archives older visible checkpoints of that type for the current character.
-Retire older saves after sleeping archives older visible saves of any type
-for that character after the new sleep checkpoint and its Lua data are saved.
+The four Keep latest switches default off. Each one archives older visible
+checkpoints of its own type for this character. If you used the previous
+shared switch, enable the individual types you want to retain.
+Retire older saves after sleeping also defaults off. It archives older visible
+saves of any type for that character after the new sleep checkpoint and its
+Lua data are saved.
 Archives are recoverable from savedgames\hardcore_saves_archive. Existing
 untagged saves and other characters' saves are skipped. Native crash-save
 rotation is handled separately by the engine.

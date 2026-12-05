@@ -15,8 +15,14 @@
     <string id="st_hardcore_saves_sleep_to_save"><text>ѕоспите, чтобы сохранить игру.</text></string>
     <string id="st_hardcore_saves_no_quickload"><text>Ѕыстра€ загрузка недоступна. ¬оспользуйтесь меню загрузки.</text></string>
     <string id="st_hardcore_saves_no_recovery"><text>јварийное сохранение Lua недоступно. ¬оспользуйтесь меню загрузки.</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_latest_type"><text>ќставл€ть последнее сохранение каждого типа</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_latest_type_desc"><text>ѕереносит в архив старые видимые сохранени€ того же типа дл€ этого персонажа. —он, переход, аварийное сохранение движка и восстановление после ошибки Lua считаютс€ разными типами.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_sleep"><text>ќставл€ть последнее сохранение после сна</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_sleep_desc"><text>ѕосле успешного сохранени€ сна переносит в архив старые сохранени€ сна этого персонажа.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_transfer"><text>ќставл€ть последнее сохранение при переходе</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_transfer_desc"><text>ѕосле прибыти€ переносит в архив старые сохранени€ при переходе этого персонажа.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_crash"><text>ќставл€ть последнее аварийное сохранение движка</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_crash_desc"><text>¬ стабильной игровой сессии убирает в архив старые аварийные сохранени€ этого персонажа. ƒвижок также использует собственную ротацию.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_recovery"><text>ќставл€ть последнее восстановление после ошибки Lua</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_recovery_desc"><text>ќставл€ет последнее сохранение после ошибки Lua дл€ этого персонажа и переносит старые в архив.</text></string>
     <string id="ui_mcm_hardcore_saves_clear_on_sleep"><text>”бирать старые сохранени€ после сна</text></string>
     <string id="ui_mcm_hardcore_saves_clear_on_sleep_desc"><text>ѕосле успешного сохранени€ сна переносит в архив старые видимые сохранени€ этого персонажа, включа€ другие типы. —охранени€ без отметки и сохранени€ других персонажей остаютс€ на месте.</text></string>
 </string_table>

@@ -1,10 +1,10 @@
--- Hardcore Saves 0.2.0 by Expand
+-- Hardcore Saves 0.2.1 by Expand
 
 local SAVE_PATH = "$game_saves$"
 local EVENT = "hardcore_saves_retention"
 local TYPES = { sleep = true, transfer = true, crash = true, recovery = true, other = true }
 local campaign, writing, written_kind, written_token
-local enabled, same_type, sleep_cleanup, debug_log
+local enabled, keep_by_kind, sleep_cleanup, debug_log
 local jobs = {}
 local sleep_serial = 0
 
@@ -29,7 +29,7 @@ function sleep_name(create)
     end
     if campaign then
         local name = character_sleep_name()
-        if create and not same_type and not sleep_cleanup then
+        if create and not keep_by_kind.sleep and not sleep_cleanup then
             return name
         end
         local fs = getFS()
@@ -56,7 +56,7 @@ function sleep_name(create)
             end
         end
     end
-    if not create and not same_type and not sleep_cleanup then
+    if not create and not keep_by_kind.sleep and not sleep_cleanup then
         return (user_name() or "") .. " - sleep"
     end
 end
@@ -75,21 +75,20 @@ function mark_save(data, restrict_transitions)
     end
 
     local owner = owner_id()
-    local username = (user_name() or ""):lower()
     local kind, destination = "other", nil
-    if is_sleep_name(writing, character_sleep_name():lower()) then
-        kind = "sleep"
-    elseif writing == username .. " - autosave" then
+    if writing:match(" %- autosave$") then
         destination = hardcore_saves_transitions.transfer_destination()
         kind = destination and "transfer" or "other"
     elseif writing:match("^fatal_ctd_save_%d+$") then
         kind = "crash"
-    elseif writing:sub(1, #username) == username and writing:sub(#username + 1):match("^ %- lua recovery %d+_%d+$") then
+    elseif writing:match(" %- lua recovery %d+_%d+$") then
         kind = "recovery"
+    elseif writing:find(" - sleep - ", 1, true) and db.actor and is_sleep_name(writing, character_sleep_name():lower()) then
+        kind = "sleep"
     end
 
     if restrict_transitions and destination then
-        hardcore_saves_transitions.mark_save(data, destination)
+        hardcore_saves_transitions.mark_save(data, destination, writing)
     end
     data.hardcore_saves_campaign = owner
     written_token = string.format("%08x%08x", math.random(0, 0x7fffffff), math.random(0, 0x7fffffff))
@@ -102,8 +101,8 @@ local function load_campaign(data)
     campaign = type(owner) == "string" and owner:match("^%d+_%d+_%x%x%x%x%x%x%x%x_%x%x%x%x%x%x%x%x$") or nil
 end
 
-local function owned_kind(fs, name)
-    local path = fs:update_path(SAVE_PATH, name .. ".scoc")
+local function owned_kind(fs, name, archived)
+    local path = archived and archived .. ".scoc" or fs:update_path(SAVE_PATH, name .. ".scoc")
     local file = path and io.open(path, "rb")
     if not file then
         return
@@ -127,8 +126,8 @@ local function owned_kind(fs, name)
     end
 end
 
-local function checkpoint_written(fs, name)
-    local path = fs:update_path(SAVE_PATH, name .. ".scop")
+local function checkpoint_written(fs, name, archived)
+    local path = archived and archived .. ".scop" or fs:update_path(SAVE_PATH, name .. ".scop")
     local file = path and io.open(path, "rb")
     if not file then
         return false
@@ -153,7 +152,7 @@ local function cleanup_step()
         jobs = {}
         return true
     end
-    if not enabled or not campaign or (key == "all" and not sleep_cleanup) or (key ~= "all" and not same_type) then
+    if not enabled or not campaign or (key == "all" and not sleep_cleanup) or (key ~= "all" and not keep_by_kind[key]) then
         jobs[key] = nil
         return keep_running()
     end
@@ -161,9 +160,9 @@ local function cleanup_step()
     local fs = getFS()
     if not job.files then
         if job.keep then
-            local kind, token = owned_kind(fs, job.keep)
+            local kind, token = owned_kind(fs, job.keep, job.archived)
             local expected = key == "all" and "sleep" or key
-            if kind ~= expected or token ~= job.token or not checkpoint_written(fs, job.keep) then
+            if kind ~= expected or (job.token and token ~= job.token) or not checkpoint_written(fs, job.keep, job.archived) then
                 jobs[key] = nil
                 return keep_running()
             end
@@ -202,11 +201,11 @@ local function cleanup_step()
     return keep_running()
 end
 
-local function schedule(key, keep, token)
+local function schedule(key, keep, token, archived)
     if key == "all" then
         jobs = {}
     end
-    jobs[key] = { keep = keep, token = token, protected = {} }
+    jobs[key] = { keep = keep, token = token, archived = archived, protected = {} }
     CreateTimeEvent(EVENT, EVENT, 0.25, cleanup_step)
 end
 
@@ -217,24 +216,33 @@ local function after_save(name, kind, token)
     for _, job in pairs(jobs) do
         job.protected[name] = true
     end
-    if not enabled or not kind or not token or kind == "crash" or kind == "other" then
+    if not enabled or not kind or not token or kind == "crash" or kind == "transfer" or kind == "other" then
         return
     end
     if kind == "sleep" and sleep_cleanup then
         schedule("all", name, token)
-    elseif same_type and not jobs.all then
+    elseif keep_by_kind[kind] and not jobs.all then
         schedule(kind, name, token)
     end
 end
 
-function configure(is_enabled, keep_type, clear_on_sleep, log)
-    enabled, same_type, sleep_cleanup, debug_log = is_enabled, keep_type, clear_on_sleep, log
+function configure(is_enabled, keep, clear_on_sleep, log)
+    enabled, keep_by_kind, sleep_cleanup, debug_log = is_enabled, keep, clear_on_sleep, log
 end
 
-function on_arrival()
-    if enabled and same_type and campaign then
-        -- Native crash saves may run during teardown. Retire older crash saves in a healthy session.
+function on_arrival(transfer_name, archived)
+    if not enabled or not campaign then
+        return
+    end
+    if keep_by_kind.transfer and transfer_name then
+        schedule("transfer", transfer_name, nil, archived)
+    end
+    -- Native crash saves can run during teardown, and a Lua error can lead straight to a load.
+    if keep_by_kind.crash then
         schedule("crash")
+    end
+    if keep_by_kind.recovery then
+        schedule("recovery")
     end
 end
 

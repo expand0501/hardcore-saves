@@ -1,4 +1,4 @@
--- Hardcore Saves 0.2.0 by Expand
+-- Hardcore Saves 0.2.1 by Expand
 
 local SAVE_PATH = "$game_saves$"
 local ARCHIVE_DIR = "hardcore_saves_archive\\"
@@ -6,14 +6,7 @@ local SIDECAR = ".scoc"
 local SCREENSHOT = ".dds"
 local CHECKPOINT = ".scop"
 local STATE_VERSION = 1
-local pending, loading_native_checkpoint
-
-local function native_stem(fs)
-    local name = user_name()
-    if name and name ~= "" and not name:find("[\\/:]") then
-        return fs:update_path(SAVE_PATH, name:lower() .. " - autosave")
-    end
-end
+local pending, loading_name
 
 function transfer_destination()
     if not level.present() then
@@ -37,20 +30,20 @@ function transfer_destination()
     end
 end
 
-function mark_save(data, destination)
-    data.hardcore_saves_transition = destination and { version = STATE_VERSION, destination = destination } or nil
+function mark_save(data, destination, name)
+    data.hardcore_saves_transition = destination and { version = STATE_VERSION, destination = destination, name = name } or nil
 end
 
 local function load_pending(data)
     local marker = data.hardcore_saves_transition
-    if loading_native_checkpoint and type(marker) == "table" and marker.version == STATE_VERSION
+    if loading_name and type(marker) == "table" and marker.version == STATE_VERSION and marker.name == loading_name
         and type(marker.destination) == "string" then
-        pending = marker.destination
+        pending = { name = loading_name, destination = marker.destination }
     end
 end
 
 local function finish_load(...)
-    loading_native_checkpoint = nil
+    loading_name = nil
     return ...
 end
 
@@ -65,9 +58,14 @@ function install_load_hook()
     -- The storage loader has the actual filename. The load_state event only has its Lua data.
     storage.CALifeStorageManager_load = function(path, ...)
         pending = nil
-        local stem = native_stem(getFS())
-        loading_native_checkpoint = stem and type(path) == "string"
-            and path:lower() == (stem .. CHECKPOINT):lower()
+        loading_name = nil
+        if type(path) == "string" then
+            local filename = path:lower():match("([^\\/]+ %- autosave)%.scop$")
+            local expected = filename and getFS():update_path(SAVE_PATH, filename .. CHECKPOINT)
+            if expected and path:lower() == expected:lower() then
+                loading_name = filename
+            end
+        end
         return finish_load(previous(path, ...))
     end
 end
@@ -191,18 +189,21 @@ function hide_checkpoint(name, kind)
     return archive_checkpoint(fs, fs:update_path(SAVE_PATH, name), kind)
 end
 
-function archive_pending(debug_log)
-    local destination = pending
+function consume_arrival(should_archive, debug_log)
+    local arrival = pending
     pending = nil
-    if not destination or level.name() ~= destination then
+    if not arrival or level.name() ~= arrival.destination then
         return
     end
     local fs = getFS()
-    local target = archive_checkpoint(fs, native_stem(fs), "transition")
+    local name = arrival.name
+    local source = fs:update_path(SAVE_PATH, name)
+    local target = should_archive and archive_checkpoint(fs, source, "transition") or nil
     if target then
         restore_continue(fs)
         if debug_log then
             printf("[Hardcore Saves] archived transition checkpoint | %s", target)
         end
     end
+    return name, target
 end

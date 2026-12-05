@@ -15,8 +15,14 @@
     <string id="st_hardcore_saves_sleep_to_save"><text>Sleep to save your progress.</text></string>
     <string id="st_hardcore_saves_no_quickload"><text>Quickload is unavailable. Use the Load Game menu.</text></string>
     <string id="st_hardcore_saves_no_recovery"><text>The Lua recovery save is unavailable. Use the Load Game menu.</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_latest_type"><text>Keep latest checkpoint of each type</text></string>
-    <string id="ui_mcm_hardcore_saves_keep_latest_type_desc"><text>Archive older visible checkpoints of the same type for this character. Sleep, travel, native crash saves, and Lua recovery are separate types.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_sleep"><text>Keep latest sleep checkpoint</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_sleep_desc"><text>After a successful sleep save, archive this character's older sleep checkpoints.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_transfer"><text>Keep latest location-transfer checkpoint</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_transfer_desc"><text>After arrival, archive this character's older location-transfer checkpoints.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_crash"><text>Keep latest native crash save</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_crash_desc"><text>In a healthy session, archive this character's older native crash saves. The engine has its own crash-save rotation.</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_recovery"><text>Keep latest Lua recovery save</text></string>
+    <string id="ui_mcm_hardcore_saves_keep_recovery_desc"><text>Keep the newest Lua error recovery save for this character and archive older ones.</text></string>
     <string id="ui_mcm_hardcore_saves_clear_on_sleep"><text>Retire older saves after sleeping</text></string>
     <string id="ui_mcm_hardcore_saves_clear_on_sleep_desc"><text>After a new sleep save is written, archive older visible saves that belong to this character, including other save types. Untagged saves and other characters are skipped.</text></string>
 </string_table>

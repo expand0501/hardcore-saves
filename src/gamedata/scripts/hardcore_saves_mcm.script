@@ -1,4 +1,4 @@
--- Hardcore Saves 0.2.0 by Expand
+-- Hardcore Saves 0.2.1 by Expand
 
 function on_mcm_load()
     local default = zz_hardcore_saves.option_default
@@ -10,7 +10,10 @@ function on_mcm_load()
             { id = "fixed_only", type = "check", val = 1, def = default("fixed_only") },
             { id = "base_radius", type = "track", val = 2, min = 10, max = 100, step = 5, def = default("base_radius") },
             { id = "restrict_transitions", type = "check", val = 1, def = default("restrict_transitions") },
-            { id = "keep_latest_type", type = "check", val = 1, def = default("keep_latest_type") },
+            { id = "keep_sleep", type = "check", val = 1, def = default("keep_sleep") },
+            { id = "keep_transfer", type = "check", val = 1, def = default("keep_transfer") },
+            { id = "keep_crash", type = "check", val = 1, def = default("keep_crash") },
+            { id = "keep_recovery", type = "check", val = 1, def = default("keep_recovery") },
             { id = "clear_on_sleep", type = "check", val = 1, def = default("clear_on_sleep") },
             { id = "debug_log", type = "check", val = 1, def = default("debug_log") },
         }

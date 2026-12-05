@@ -1,10 +1,12 @@
--- Hardcore Saves 0.2.0 by Expand
+-- Hardcore Saves 0.2.1 by Expand
 
 local defaults = {
     enabled = true, fixed_only = true, base_radius = 50, restrict_transitions = false,
-    keep_latest_type = false, clear_on_sleep = false, debug_log = false
+    keep_sleep = false, keep_transfer = false, keep_crash = false, keep_recovery = false,
+    clear_on_sleep = false, debug_log = false
 }
 local enabled, fixed_only, radius_squared, restrict_transitions, debug_log
+local keep_transfer
 local installed, source, completed_source, fixed_dialog, wake_decision
 local recovery_name, recovery_armed
 local match, lower = string.match, string.lower
@@ -21,6 +23,14 @@ local function read_option(key)
     return defaults[key]
 end
 
+local function apply_retention(read_setting)
+    keep_transfer = read_setting("keep_transfer")
+    hardcore_saves_retention.configure(enabled, {
+        sleep = read_setting("keep_sleep"), transfer = keep_transfer,
+        crash = read_setting("keep_crash"), recovery = read_setting("keep_recovery")
+    }, read_setting("clear_on_sleep"), debug_log)
+end
+
 local function load_options()
     enabled = read_option("enabled")
     fixed_only = read_option("fixed_only")
@@ -28,7 +38,7 @@ local function load_options()
     radius_squared = radius * radius
     restrict_transitions = read_option("restrict_transitions")
     debug_log = read_option("debug_log")
-    hardcore_saves_retention.configure(enabled, read_option("keep_latest_type"), read_option("clear_on_sleep"), debug_log)
+    apply_retention(read_option)
 end
 
 local function log_decision(action, detail)
@@ -195,16 +205,12 @@ end
 local function on_first_update()
     reset_sleep()
     load_options()
-    if enabled and restrict_transitions then
-        hardcore_saves_transitions.archive_pending(debug_log)
-    else
-        hardcore_saves_transitions.clear_pending()
-    end
-    hardcore_saves_retention.on_arrival()
+    local name, archive = hardcore_saves_transitions.consume_arrival(enabled and restrict_transitions, debug_log)
+    hardcore_saves_retention.on_arrival(name, archive)
 end
 
 local function on_save_state(data)
-    hardcore_saves_retention.mark_save(data, enabled and restrict_transitions)
+    hardcore_saves_retention.mark_save(data, enabled and (restrict_transitions or keep_transfer))
 end
 
 local function on_destroy()
@@ -230,7 +236,7 @@ function on_game_start()
     enabled, fixed_only = defaults.enabled, defaults.fixed_only
     restrict_transitions, debug_log = defaults.restrict_transitions, defaults.debug_log
     radius_squared = defaults.base_radius * defaults.base_radius
-    hardcore_saves_retention.configure(enabled, defaults.keep_latest_type, defaults.clear_on_sleep, debug_log)
+    apply_retention(option_default)
     _G.exec_console_cmd = function(command, ...)
         return on_console_command(previous_console, command, ...)
     end

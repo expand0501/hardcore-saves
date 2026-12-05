@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Replace the shared retention switch with separate options for sleep, location transfer, native crash saves, and Lua recovery. All four default off.
+- Run location-transfer retention after arrival and resume Lua recovery retention after loading into a healthy session.
+- Fix a save-loading crash with Save Name Change by using the engine's actual transfer filename before the actor spawns.
+
 ## 0.2.0
 
 - Add optional per-character retention for each checkpoint type.
