@@ -1,4 +1,4 @@
--- Hardcore Saves 0.2.3 by Expand
+-- Hardcore Saves 0.2.4 by Expand
 
 local SAVE_PATH = "$game_saves$"
 local ARCHIVE_DIR = "hardcore_saves_archive\\"
@@ -7,6 +7,10 @@ local SCREENSHOT = ".dds"
 local CHECKPOINT = ".scop"
 local STATE_VERSION = 1
 local pending, loading_name
+
+function archive_allowed()
+    return not (IsHardcoreMode and IsHardcoreMode())
+end
 
 function transfer_destination()
     if not level.present() then
@@ -35,6 +39,7 @@ function mark_save(data, destination, name)
 end
 
 local function load_pending(data)
+    hardcore_saves_retention.load_checkpoint(data, loading_name)
     local marker = data.hardcore_saves_transition
     if loading_name and type(marker) == "table" and marker.version == STATE_VERSION and marker.name == loading_name
         and type(marker.destination) == "string" then
@@ -55,12 +60,12 @@ function install_load_hook()
         return
     end
     RegisterScriptCallback("load_state", load_pending)
-    -- The storage loader has the actual filename. The load_state event only has its Lua data.
+    -- The storage loader identifies the exact visible checkpoint, even before the actor spawns.
     storage.CALifeStorageManager_load = function(path, ...)
         pending = nil
         loading_name = nil
         if type(path) == "string" then
-            local filename = path:lower():match("([^\\/]+ %- autosave)%.scop$")
+            local filename = path:lower():match("([^\\/:]+)%.scop$")
             local expected = filename and getFS():update_path(SAVE_PATH, filename .. CHECKPOINT)
             if expected and path:lower() == expected:lower() then
                 loading_name = filename
@@ -146,19 +151,8 @@ local function archive(fs, source, target)
     return true
 end
 
-local function restore_continue(fs)
-    local saves = fs:file_list_open_ex(SAVE_PATH, bit_or(FS.FS_ListFiles, FS.FS_RootOnly), "*" .. CHECKPOINT)
-    if saves and saves:Size() > 0 then
-        saves:Sort(FS.FS_sort_by_modif_down)
-        local latest = saves:GetAt(0)
-        if latest then
-            exec_console_cmd("load_last_save " .. latest:NameShort():sub(1, -#CHECKPOINT - 1))
-        end
-    end
-end
-
 local function archive_checkpoint(fs, source, suffix)
-    if not source or not exists(source .. CHECKPOINT) then
+    if not archive_allowed() or not source or not exists(source .. CHECKPOINT) then
         return false
     end
     local dir = fs:update_path(SAVE_PATH, ARCHIVE_DIR)
@@ -195,15 +189,27 @@ function consume_arrival(should_archive, debug_log)
     if not arrival or level.name() ~= arrival.destination then
         return
     end
-    local fs = getFS()
     local name = arrival.name
-    local source = fs:update_path(SAVE_PATH, name)
-    local target = should_archive and archive_checkpoint(fs, source, "transition") or nil
+    if not should_archive or not archive_allowed() then
+        return arrival
+    end
+
+    local fs = getFS()
+    local fallback, kind = hardcore_saves_retention.continue_fallback(fs, name)
+    if not fallback then
+        arrival.no_fallback = true
+        return arrival
+    end
+
+    local target = archive_checkpoint(fs, fs:update_path(SAVE_PATH, name), "transition")
     if target then
-        restore_continue(fs)
+        exec_console_cmd("load_last_save " .. fallback)
         if debug_log then
             printf("[Hardcore Saves] archived transition checkpoint | %s", target)
         end
+        arrival.archive = target
+        arrival.continue_name = fallback
+        arrival.continue_kind = kind
     end
-    return name, target
+    return arrival
 end

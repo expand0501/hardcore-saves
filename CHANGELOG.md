@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.4
+
+- Suspend all Hardcore Saves archiving during Ironman runs so Ironman can apply its death rules to visible checkpoints.
+- Require a matching campaign for sleep quickload, including for readable slots shared by character names.
+- Keep the level-transition autosave available when Continue has no verified fallback for the same campaign.
+- Resume interrupted retention from the sleep checkpoint that started it while preserving later saves.
+
 ## 0.2.3
 
 - Use readable sleep save names and keep character ownership in the save data. Existing sleep saves still load.

@@ -53,3 +53,10 @@ Watch for Sleep Animation in the custom profile, and check that waking, HUD rest
 - Sleep as two characters with the same displayed name. Verify readable filenames, no overwrite of the other character's save, and correct quickload for each character. A legacy save with a character ID in its filename must still load and remain eligible for the existing retention rules.
 - With cleanup on, verify the mod uses a free filename and keeps the old save after a failed write. With cleanup off, verify a subsequent sleep reuses the current character's readable slot.
 - Verify that the MCM level-change option and tooltip call it a level-transition autosave.
+
+### 0.2.4 regression checks
+
+- With either stock Ironman or Sleeping Ironman active, enable the archive options and sleep and cross a level. The checkpoint pairs must stay in the saved-games root. On a disposable one-life run, confirm that final death leaves no newly archived pair for that run. A non-Ironman control should still archive its eligible older saves.
+- Load an untagged save for a character whose name matches another campaign's readable sleep slot. Quickload should report it is unavailable. Sleep and verify that quickload now opens the new campaign's own slot, and confirm quickload still finds an owned legacy slot.
+- With transition restriction on, cross a level with a newer foreign save and an older owned save present. Continue must target the owned save. Cross with no valid owned fallback and verify the native transition checkpoint remains visible with an in-game message.
+- With each sleep retention option on in turn, reload the new sleep checkpoint before or during cleanup. Check that older owned saves retire according to the selected rule, later saves stay visible, and a failed or replaced checkpoint does not resume retirement. Use the ZIP hooks in offline fixtures and repeat the normal input and level-change paths in game when authorized.

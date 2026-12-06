@@ -3,13 +3,14 @@
     <string id="ui_mcm_menu_hardcore_saves"><text>Hardcore Saves</text></string>
     <string id="ui_mcm_hardcore_saves_credits"><text>By Expand</text></string>
     <string id="ui_mcm_hardcore_saves_enabled"><text>Hardcore Saves</text></string>
-    <string id="ui_mcm_hardcore_saves_enabled_desc"><text>Save after eligible sleep and block regular saves. Timed autosaves can be allowed separately. Disable YACS in MO2 before using this mod.</text></string>
+    <string id="ui_mcm_hardcore_saves_enabled_desc"><text>Save after eligible sleep and block regular saves. Timed autosaves can be allowed separately. Archiving is suspended in Ironman. Disable YACS in MO2 before using this mod.</text></string>
     <string id="ui_mcm_hardcore_saves_fixed_only"><text>Fixed beds and bases only</text></string>
     <string id="ui_mcm_hardcore_saves_fixed_only_desc"><text>Save at fixed sleep spots anywhere. Sleeping bags and placed beds save near map-defined NPC bases. Medicine-induced sleep and pass-outs do not save. Turn this off to save after any completed sleep.</text></string>
     <string id="ui_mcm_hardcore_saves_base_radius"><text>Base radius (m)</text></string>
     <string id="ui_mcm_hardcore_saves_base_radius_desc"><text>Maximum distance from the base center at which a sleeping bag or placed bed can save. Applies to NPC bases on your current map.</text></string>
     <string id="ui_mcm_hardcore_saves_restrict_transitions"><text>Restrict level-transition autosaves</text></string>
-    <string id="ui_mcm_hardcore_saves_restrict_transitions_desc"><text>Archive the level-transition autosave after you arrive, hiding it from the Load Game list. When off, the autosave stays visible.</text></string>
+    <string id="ui_mcm_hardcore_saves_restrict_transitions_desc"><text>Archive the level-transition autosave after arrival if Continue has another valid save for this campaign. When off, or in Ironman, the autosave stays visible.</text></string>
+    <string id="st_hardcore_saves_transition_retained"><text>Level-transition autosave kept for Continue.</text></string>
     <string id="ui_mcm_hardcore_saves_debug_log"><text>Debug log</text></string>
     <string id="ui_mcm_hardcore_saves_debug_log_desc"><text>Write save decisions and archived checkpoint paths to the X-Ray log.</text></string>
     <string id="st_hardcore_saves_sleep_to_save"><text>Sleep to save your progress.</text></string>

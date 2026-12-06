@@ -1,4 +1,4 @@
--- Hardcore Saves 0.2.3 by Expand
+-- Hardcore Saves 0.2.4 by Expand
 
 local defaults = {
     enabled = true, fixed_only = true, base_radius = 50, restrict_transitions = false,
@@ -237,8 +237,12 @@ end
 local function on_first_update()
     reset_sleep()
     load_options()
-    local name, archive = hardcore_saves_transitions.consume_arrival(enabled and restrict_transitions, debug_log)
-    hardcore_saves_retention.on_arrival(name, archive)
+    local arrival = hardcore_saves_transitions.consume_arrival(enabled and restrict_transitions, debug_log)
+    if arrival and arrival.no_fallback then
+        show_message("st_hardcore_saves_transition_retained")
+        log_decision("kept transition checkpoint for Continue", arrival.name)
+    end
+    hardcore_saves_retention.on_arrival(arrival)
 end
 
 local function on_save_state(data)

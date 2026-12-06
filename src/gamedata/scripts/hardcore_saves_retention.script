@@ -1,12 +1,15 @@
--- Hardcore Saves 0.2.3 by Expand
+-- Hardcore Saves 0.2.4 by Expand
 
 local SAVE_PATH = "$game_saves$"
 local EVENT = "hardcore_saves_retention"
+local ORDER_LENGTH = 24
+local TOKEN_LENGTH = 40
 local TYPES = { sleep = true, transfer = true, crash = true, recovery = true, other = true }
 local campaign, writing, written_kind, written_token
 local enabled, keep_by_kind, sleep_cleanup, debug_log
 local jobs = {}
-local requested_sleep
+local requested_sleep, loaded_sleep
+local save_serial = 0
 
 local function owner_id()
     if not campaign then
@@ -22,6 +25,7 @@ end
 function mark_save(data, restrict_transitions)
     data.hardcore_saves_campaign = nil
     data.hardcore_saves_owner_tag = nil
+    data.hardcore_saves_sleep_job = nil
     hardcore_saves_transitions.mark_save(data, nil)
     written_kind, written_token = nil, nil
     if not writing or (not enabled and not campaign) then
@@ -46,14 +50,29 @@ function mark_save(data, restrict_transitions)
         hardcore_saves_transitions.mark_save(data, destination, writing)
     end
     data.hardcore_saves_campaign = owner
-    written_token = string.format("%08x%08x", math.random(0, 0x7fffffff), math.random(0, 0x7fffffff))
+    -- The prefix orders writes across reloads, including multiple writes in one second.
+    save_serial = save_serial + 1
+    written_token = string.format("%08x%08x%08x%08x%08x", os.time(), time_global(), save_serial,
+        math.random(0, 0x7fffffff), math.random(0, 0x7fffffff))
     data.hardcore_saves_owner_tag = "hcs_owner:" .. owner .. ":" .. kind .. ":" .. written_token .. "!"
     written_kind = kind
+    if kind == "sleep" and hardcore_saves_transitions.archive_allowed() then
+        data.hardcore_saves_sleep_job = sleep_cleanup and "all" or keep_by_kind.sleep and "sleep" or nil
+    end
 end
 
-local function load_campaign(data)
+function load_checkpoint(data, name)
     local owner = data.hardcore_saves_campaign
     campaign = type(owner) == "string" and owner:match("^%d+_%d+_%x%x%x%x%x%x%x%x_%x%x%x%x%x%x%x%x$") or nil
+    loaded_sleep = nil
+
+    local key, tag = data.hardcore_saves_sleep_job, data.hardcore_saves_owner_tag
+    if name and campaign and (key == "all" or key == "sleep") and type(tag) == "string" then
+        local token = tag:match("^hcs_owner:" .. campaign .. ":sleep:(%x+)!$")
+        if token and #token == TOKEN_LENGTH then
+            loaded_sleep = { key = key, name = name, token = token }
+        end
+    end
 end
 
 local function owned_kind(fs, name, archived)
@@ -118,18 +137,18 @@ local function slot_in_use(fs, stem)
 end
 
 function sleep_name(create)
+    if not create and not campaign then
+        return
+    end
     local name = (user_name() or "Player") .. " - sleep"
     local base = name:lower()
-    local fresh_slot = keep_by_kind.sleep or sleep_cleanup
     local fs = getFS()
     if not create then
-        if campaign then
-            return existing_sleep_name(fs, base, true)
-        end
-        return not fresh_slot and name or nil
+        return existing_sleep_name(fs, base, true)
     end
 
     owner_id()
+    local fresh_slot = (keep_by_kind.sleep or sleep_cleanup) and hardcore_saves_transitions.archive_allowed()
     local existing = not fresh_slot and existing_sleep_name(fs, base, false)
     if existing then
         requested_sleep = existing
@@ -155,6 +174,36 @@ local function checkpoint_written(fs, name, archived)
     local size = file:seek("end")
     file:close()
     return size and size > 12
+end
+
+function continue_fallback(fs, exclude)
+    if not campaign or not valid_saved_game then
+        return
+    end
+    local list = fs:file_list_open_ex(SAVE_PATH, bit_or(FS.FS_ListFiles, FS.FS_RootOnly), "*.scop")
+    if not list then
+        return
+    end
+    list:Sort(FS.FS_sort_by_modif_down)
+    for i = 0, list:Size() - 1 do
+        local entry = list:GetAt(i)
+        local name = entry and save_stem(entry:NameShort())
+        if name and name ~= exclude then
+            local kind = owned_kind(fs, name)
+            if kind and (kind ~= "transfer" or not keep_by_kind.transfer) and valid_saved_game(name) then
+                return name, kind
+            end
+        end
+    end
+end
+
+local function older_than_sleep(fs, name, token, keep_token)
+    if #token == TOKEN_LENGTH then
+        return token:sub(1, ORDER_LENGTH) < keep_token:sub(1, ORDER_LENGTH)
+    end
+    -- Old tags have no write order. Leave files with an ambiguous timestamp visible.
+    local modified = lfs and lfs.attributes and lfs.attributes(fs:update_path(SAVE_PATH, name .. ".scop"), "modification")
+    return modified and modified < tonumber(keep_token:sub(1, 8), 16)
 end
 
 local function keep_running()
@@ -209,8 +258,8 @@ local function cleanup_step()
     end
     job.index = job.index + 1
     if not job.protected[name] and fs:exist(SAVE_PATH, name .. ".scop") then
-        local kind = owned_kind(fs, name)
-        if kind and (key == "all" or kind == key) then
+        local kind, token = owned_kind(fs, name)
+        if kind and (key == "all" or kind == key) and (not job.resumed or older_than_sleep(fs, name, token, job.token)) then
             if not job.keep then
                 job.keep = name
             elseif hardcore_saves_transitions.hide_checkpoint(name, kind) and debug_log then
@@ -221,11 +270,14 @@ local function cleanup_step()
     return keep_running()
 end
 
-local function schedule(key, keep, token, archived)
+local function schedule(key, keep, token, archived, resumed)
+    if not hardcore_saves_transitions.archive_allowed() then
+        return
+    end
     if key == "all" then
         jobs = {}
     end
-    jobs[key] = { keep = keep, token = token, archived = archived, protected = {} }
+    jobs[key] = { keep = keep, token = token, archived = archived, resumed = resumed, protected = {} }
     CreateTimeEvent(EVENT, EVENT, 0.25, cleanup_step)
 end
 
@@ -250,25 +302,30 @@ function configure(is_enabled, keep, clear_on_sleep, log)
     enabled, keep_by_kind, sleep_cleanup, debug_log = is_enabled, keep, clear_on_sleep, log
 end
 
-function on_arrival(transfer_name, archived)
+function on_arrival(arrival)
+    local sleep = loaded_sleep
+    loaded_sleep = nil
     if not enabled or not campaign then
         return
     end
-    if keep_by_kind.transfer and transfer_name then
-        schedule("transfer", transfer_name, nil, archived)
+    if sleep and (sleep.key == "all" and sleep_cleanup or sleep.key == "sleep" and keep_by_kind.sleep) then
+        schedule(sleep.key, sleep.name, sleep.token, nil, true)
+    end
+    if keep_by_kind.transfer and arrival then
+        schedule("transfer", arrival.name, nil, arrival.archive)
     end
     -- Native crash saves can run during teardown, and a Lua error can lead straight to a load.
     if keep_by_kind.crash then
-        schedule("crash")
+        schedule("crash", arrival and arrival.continue_kind == "crash" and arrival.continue_name or nil)
     end
     if keep_by_kind.recovery then
-        schedule("recovery")
+        schedule("recovery", arrival and arrival.continue_kind == "recovery" and arrival.continue_name or nil)
     end
 end
 
 function clear()
     campaign, writing, written_kind, written_token = nil, nil, nil, nil
-    requested_sleep = nil
+    requested_sleep, loaded_sleep = nil, nil
     jobs = {}
     RemoveTimeEvent(EVENT, EVENT)
 end
@@ -281,7 +338,6 @@ function install()
         printf("[Hardcore Saves] Checkpoint retention requires the Anomaly save completion hooks.")
         return
     end
-    RegisterScriptCallback("load_state", load_campaign)
     storage.CALifeStorageManager_before_save = function(filename, ...)
         writing, written_kind, written_token = save_stem(filename), nil, nil
         return before(filename, ...)
