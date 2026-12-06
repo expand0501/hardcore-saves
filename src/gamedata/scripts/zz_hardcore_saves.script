@@ -1,4 +1,4 @@
--- Hardcore Saves 0.2.4 by Expand
+-- Hardcore Saves 1.0.0 by Expand
 
 local defaults = {
     enabled = true, fixed_only = true, base_radius = 50, restrict_transitions = false,

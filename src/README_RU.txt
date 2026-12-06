@@ -1,4 +1,4 @@
-Hardcore Saves 0.2.4 от Expand
+Hardcore Saves 1.0.0 от Expand
 
 Установите мод через MO2. Отключите 203- YACS Better Campfire Saves
 и G.A.M.M.A. YACS no quit, если они включены. Оставьте одну копию мода.

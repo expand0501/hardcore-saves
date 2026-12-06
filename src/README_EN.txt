@@ -1,4 +1,4 @@
-Hardcore Saves 0.2.4 by Expand
+Hardcore Saves 1.0.0 by Expand
 
 Install in MO2. Disable 203- YACS Better Campfire Saves and the G.A.M.M.A.
 YACS no quit variant if enabled. Enable one copy of Hardcore Saves.

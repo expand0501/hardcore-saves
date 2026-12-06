@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0
+
+- Promote the 0.2.4 checkpoint fixes to stable after Expand's in-game validation.
+
 ## 0.2.4
 
 - Suspend all Hardcore Saves archiving during Ironman runs so Ironman can apply its death rules to visible checkpoints.
