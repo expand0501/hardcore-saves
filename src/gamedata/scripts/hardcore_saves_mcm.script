@@ -1,4 +1,4 @@
--- Hardcore Saves 1.0.0 by Expand
+-- Hardcore Saves 1.1.0 by Expand
 
 function on_mcm_load()
     local default = zz_hardcore_saves.option_default
@@ -9,6 +9,9 @@ function on_mcm_load()
             { id = "enabled", type = "check", val = 1, def = default("enabled") },
             { id = "fixed_only", type = "check", val = 1, def = default("fixed_only") },
             { id = "base_radius", type = "track", val = 2, min = 10, max = 100, step = 5, def = default("base_radius") },
+            { id = "free_save", type = "list", val = 2, def = default("free_save"),
+                content = { {0, "hardcore_saves_free_off"}, {1, "hardcore_saves_free_bases"}, {2, "hardcore_saves_free_beds"} } },
+            { id = "block_combat", type = "check", val = 1, def = default("block_combat") },
             { id = "allow_autosaves", type = "check", val = 1, def = default("allow_autosaves") },
             { id = "restrict_transitions", type = "check", val = 1, def = default("restrict_transitions") },
             { id = "clear_on_sleep", type = "check", val = 1, def = default("clear_on_sleep") },

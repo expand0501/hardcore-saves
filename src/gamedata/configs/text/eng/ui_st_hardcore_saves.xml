@@ -3,18 +3,18 @@
     <string id="ui_mcm_menu_hardcore_saves"><text>Hardcore Saves</text></string>
     <string id="ui_mcm_hardcore_saves_credits"><text>By Expand</text></string>
     <string id="ui_mcm_hardcore_saves_enabled"><text>Hardcore Saves</text></string>
-    <string id="ui_mcm_hardcore_saves_enabled_desc"><text>Save after eligible sleep and block regular saves. Timed autosaves can be allowed separately. Archiving is suspended in Ironman. Disable YACS in MO2 before using this mod.</text></string>
+    <string id="ui_mcm_hardcore_saves_enabled_desc"><text>Save after eligible sleep and block regular saves unless Free saving allows them. Timed autosaves can be allowed separately. Archiving is suspended in Ironman. Disable YACS in MO2 before using this mod.</text></string>
     <string id="ui_mcm_hardcore_saves_fixed_only"><text>Fixed beds and bases only</text></string>
-    <string id="ui_mcm_hardcore_saves_fixed_only_desc"><text>Save at fixed sleep spots anywhere. Sleeping bags and placed beds save near map-defined NPC bases. Medicine-induced sleep and pass-outs do not save. Turn this off to save after any completed sleep.</text></string>
+    <string id="ui_mcm_hardcore_saves_fixed_only_desc"><text>Save at fixed sleep spots anywhere. Other sleeps, such as sleeping bags and placed beds, save near map-defined NPC bases. Medicine-induced sleep and pass-outs do not save. Turn this off to save after any completed sleep.</text></string>
     <string id="ui_mcm_hardcore_saves_base_radius"><text>Base radius (m)</text></string>
-    <string id="ui_mcm_hardcore_saves_base_radius_desc"><text>Maximum distance from the base center at which a sleeping bag or placed bed can save. Applies to NPC bases on your current map.</text></string>
+    <string id="ui_mcm_hardcore_saves_base_radius_desc"><text>Maximum distance from the base center at which a sleeping bag or placed bed can save and Free saving works. Applies to NPC bases on your current map.</text></string>
     <string id="ui_mcm_hardcore_saves_restrict_transitions"><text>Restrict level-transition autosaves</text></string>
     <string id="ui_mcm_hardcore_saves_restrict_transitions_desc"><text>Archive the level-transition autosave after arrival if Continue has another valid save for this campaign. When off, or in Ironman, the autosave stays visible.</text></string>
     <string id="st_hardcore_saves_transition_retained"><text>Level-transition autosave kept for Continue.</text></string>
     <string id="ui_mcm_hardcore_saves_debug_log"><text>Debug log</text></string>
     <string id="ui_mcm_hardcore_saves_debug_log_desc"><text>Write save decisions and archived checkpoint paths to the X-Ray log.</text></string>
     <string id="st_hardcore_saves_sleep_to_save"><text>Sleep to save your progress.</text></string>
-    <string id="st_hardcore_saves_no_quickload"><text>Quickload is unavailable. Use the Load Game menu.</text></string>
+    <string id="st_hardcore_saves_no_quickload"><text>Quickload is unavailable: this character has no sleep or base save. Use the Load Game menu.</text></string>
     <string id="st_hardcore_saves_no_recovery"><text>The Lua recovery save is unavailable. Use the Load Game menu.</text></string>
     <string id="ui_mcm_hardcore_saves_keep_sleep"><text>Sleep save</text></string>
     <string id="ui_mcm_hardcore_saves_keep_sleep_desc"><text>After a successful sleep save, archive this character's older sleep checkpoints.</text></string>
@@ -29,4 +29,14 @@
     <string id="ui_mcm_hardcore_saves_keep_only_last"><text>Keep only last save for:</text></string>
     <string id="ui_mcm_hardcore_saves_allow_autosaves"><text>Allow timed autosaves</text></string>
     <string id="ui_mcm_hardcore_saves_allow_autosaves_desc"><text>Allow the built-in timed tempsave while Hardcore Saves is enabled. Set Autosave every X min in the game options to a positive interval.</text></string>
+    <string id="ui_mcm_hardcore_saves_free_save"><text>Free saving</text></string>
+    <string id="ui_mcm_hardcore_saves_free_save_desc"><text>Allow quicksaves and menu saves without sleeping. Save at bases: within the base radius of an NPC base. Save near beds: within the base radius and at a fixed sleep spot or within 3 m of a placed bed or sleeping bag.</text></string>
+    <string id="ui_mcm_lst_hardcore_saves_free_off"><text>Off</text></string>
+    <string id="ui_mcm_lst_hardcore_saves_free_bases"><text>Save at bases</text></string>
+    <string id="ui_mcm_lst_hardcore_saves_free_beds"><text>Save near beds</text></string>
+    <string id="ui_mcm_hardcore_saves_block_combat"><text>No saving in combat</text></string>
+    <string id="ui_mcm_hardcore_saves_block_combat_desc"><text>Refuse free saves while enemies are fighting you. The save after sleeping is not affected.</text></string>
+    <string id="st_hardcore_saves_combat"><text>You cannot save during combat.</text></string>
+    <string id="st_hardcore_saves_save_at_base"><text>Save at a base, or sleep to save.</text></string>
+    <string id="st_hardcore_saves_save_near_bed"><text>Save near a bed at a base, or sleep to save.</text></string>
 </string_table>

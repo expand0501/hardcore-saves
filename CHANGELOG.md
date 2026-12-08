@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- Add Free saving in MCM: Save at bases or Save near beds (fixed sleep spots, placed beds and sleeping bags at a base).
+- Add No saving in combat (on by default) for free saves.
+- Quickload opens the newest sleep or base save of the campaign.
+- Fix the missing save after waking with Sleep Animation (bed animation and alarm watch).
+- Count every sleep that is not forced or at a fixed spot as portable sleep for the base radius rule.
+- Close the main menu when a menu save is refused, so the message is visible.
+
 ## 1.0.0
 
 - Promote the 0.2.4 checkpoint fixes to stable after Expand's in-game validation.

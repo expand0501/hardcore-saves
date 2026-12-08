@@ -1,14 +1,14 @@
--- Hardcore Saves 1.0.0 by Expand
+-- Hardcore Saves 1.1.0 by Expand
 
 local SAVE_PATH = "$game_saves$"
 local EVENT = "hardcore_saves_retention"
 local ORDER_LENGTH = 24
 local TOKEN_LENGTH = 40
-local TYPES = { sleep = true, transfer = true, crash = true, recovery = true, other = true }
+local TYPES = { sleep = true, transfer = true, crash = true, recovery = true, base = true, other = true }
 local campaign, writing, written_kind, written_token
 local enabled, keep_by_kind, sleep_cleanup, debug_log
 local jobs = {}
-local requested_sleep, loaded_sleep
+local requested_sleep, requested_base, loaded_sleep
 local save_serial = 0
 
 local function owner_id()
@@ -44,6 +44,9 @@ function mark_save(data, restrict_transitions)
     elseif writing == requested_sleep then
         requested_sleep = nil
         kind = "sleep"
+    elseif writing == requested_base then
+        requested_base = nil
+        kind = "base"
     end
 
     if restrict_transitions and destination then
@@ -100,21 +103,18 @@ local function owned_kind(fs, name, archived)
     end
 end
 
-local function existing_sleep_name(fs, base, include_legacy)
+local function existing_sleep_name(fs, base)
     local list = fs:file_list_open_ex(SAVE_PATH, bit_or(FS.FS_ListFiles, FS.FS_RootOnly), base .. "*.scop")
     if not list then
         return
     end
     list:Sort(FS.FS_sort_by_modif_down)
-    local legacy_suffix = " - " .. campaign
     for i = 0, list:Size() - 1 do
         local entry = list:GetAt(i)
         local stem = entry and save_stem(entry:NameShort())
         if stem and stem:sub(1, #base) == base then
             local suffix = stem:sub(#base + 1)
-            local readable = suffix == "" or suffix:match("^ %d+$")
-            local legacy = include_legacy and suffix:sub(1, #legacy_suffix) == legacy_suffix
-            if (readable or legacy) and owned_kind(fs, stem) == "sleep" then
+            if (suffix == "" or suffix:match("^ %d+$")) and owned_kind(fs, stem) == "sleep" then
                 return stem
             end
         end
@@ -136,20 +136,12 @@ local function slot_in_use(fs, stem)
     return false
 end
 
-function sleep_name(create)
-    if not create and not campaign then
-        return
-    end
+function sleep_name()
     local name = (user_name() or "Player") .. " - sleep"
-    local base = name:lower()
     local fs = getFS()
-    if not create then
-        return existing_sleep_name(fs, base, true)
-    end
-
     owner_id()
     local fresh_slot = (keep_by_kind.sleep or sleep_cleanup) and hardcore_saves_transitions.archive_allowed()
-    local existing = not fresh_slot and existing_sleep_name(fs, base, false)
+    local existing = not fresh_slot and existing_sleep_name(fs, name:lower())
     if existing then
         requested_sleep = existing
         return existing
@@ -163,6 +155,31 @@ function sleep_name(create)
     end
     requested_sleep = target:lower()
     return target
+end
+
+function expect_base(name)
+    requested_base = type(name) == "string" and name:lower() or nil
+end
+
+-- Newest sleep or free (base) save of this campaign, legacy sleep filenames included.
+function quickload_name()
+    if not campaign then
+        return
+    end
+    local fs = getFS()
+    local list = fs:file_list_open_ex(SAVE_PATH, bit_or(FS.FS_ListFiles, FS.FS_RootOnly), "*.scop")
+    if not list then
+        return
+    end
+    list:Sort(FS.FS_sort_by_modif_down)
+    for i = 0, list:Size() - 1 do
+        local entry = list:GetAt(i)
+        local name = entry and save_stem(entry:NameShort())
+        local kind = name and owned_kind(fs, name)
+        if kind == "sleep" or kind == "base" then
+            return name
+        end
+    end
 end
 
 local function checkpoint_written(fs, name, archived)
@@ -325,7 +342,7 @@ end
 
 function clear()
     campaign, writing, written_kind, written_token = nil, nil, nil, nil
-    requested_sleep, loaded_sleep = nil, nil
+    requested_sleep, requested_base, loaded_sleep = nil, nil, nil
     jobs = {}
     RemoveTimeEvent(EVENT, EVENT)
 end
@@ -344,7 +361,7 @@ function install()
     end
     local function finish(filename, ...)
         local name, kind, token = writing, written_kind, written_token
-        writing, written_kind, written_token = nil, nil, nil, nil
+        writing, written_kind, written_token = nil, nil, nil
         if name == save_stem(filename) then
             after_save(name, kind, token)
         end

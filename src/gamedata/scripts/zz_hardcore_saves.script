@@ -1,15 +1,28 @@
--- Hardcore Saves 1.0.0 by Expand
+-- Hardcore Saves 1.1.0 by Expand
+
+local FREE_OFF, FREE_BASES, FREE_BEDS = 0, 1, 2
+local BED_RADIUS = 3
+local BED_CALLBACK = "ui_sleep_dialog.sleep_bag"
+-- Map sleep spots, as listed by the stock sleep dialog (a local table there).
+local SLEEP_ZONES = {
+    "actor_surge_hide_2", "agr_army_sleep", "agr_sr_sleep_tunnel", "agr_sr_sleep_wagon", "bar_actor_sleep_zone",
+    "cit_merc_sleep", "ds_farmhouse_sleep", "esc_basement_sleep_area", "esc_secret_sleep", "gar_angar_sleep",
+    "gar_dolg_sleep", "jup_a6_sr_sleep", "mar_a3_sr_sleep", "mil_freedom_sleep", "mil_smart_terran_2_4_sleep",
+    "pri_a16_sr_sleep", "pri_monolith_sleep", "pri_room27_sleep", "rad_sleep_room", "ros_vagon_sleep",
+    "val_abandoned_house_sleep", "val_vagon_sleep", "yan_bunker_sleep_restrictor", "zat_a2_sr_sleep", "pol_secret_sleep"
+}
 
 local defaults = {
-    enabled = true, fixed_only = true, base_radius = 50, restrict_transitions = false,
-    keep_sleep = false, keep_transfer = false, keep_crash = false, keep_recovery = false,
+    enabled = true, fixed_only = true, base_radius = 50, free_save = FREE_OFF, block_combat = true,
+    restrict_transitions = false, keep_sleep = false, keep_transfer = false, keep_crash = false, keep_recovery = false,
     clear_on_sleep = false, allow_autosaves = false, debug_log = false
 }
-local enabled, fixed_only, radius_squared, restrict_transitions, debug_log
+local enabled, fixed_only, radius_squared, free_save, block_combat, restrict_transitions, debug_log
 local keep_transfer
-local installed, source, completed_source, fixed_dialog, wake_decision
+local installed, forced_sleep, completed_source, wake_decision, save_granted
 local recovery_name, recovery_armed
 local allow_autosaves, in_autosave_timer
+local bed_sections, bag_sections = {}, nil
 local match, lower = string.match, string.lower
 
 function option_default(key)
@@ -24,7 +37,19 @@ local function read_option(key)
     return defaults[key]
 end
 
-local function apply_retention(read_setting)
+local function apply_options(read_setting)
+    enabled = read_setting("enabled")
+    fixed_only = read_setting("fixed_only")
+    local radius = math.max(10, math.min(100, read_setting("base_radius")))
+    radius_squared = radius * radius
+    free_save = read_setting("free_save")
+    if free_save ~= FREE_BASES and free_save ~= FREE_BEDS then
+        free_save = FREE_OFF
+    end
+    block_combat = read_setting("block_combat")
+    restrict_transitions = read_setting("restrict_transitions")
+    allow_autosaves = read_setting("allow_autosaves")
+    debug_log = read_setting("debug_log")
     keep_transfer = read_setting("keep_transfer")
     hardcore_saves_retention.configure(enabled, {
         sleep = read_setting("keep_sleep"), transfer = keep_transfer,
@@ -33,14 +58,7 @@ local function apply_retention(read_setting)
 end
 
 local function load_options()
-    enabled = read_option("enabled")
-    fixed_only = read_option("fixed_only")
-    local radius = math.max(10, math.min(100, read_option("base_radius")))
-    radius_squared = radius * radius
-    restrict_transitions = read_option("restrict_transitions")
-    allow_autosaves = read_option("allow_autosaves")
-    debug_log = read_option("debug_log")
-    apply_retention(read_option)
+    apply_options(read_option)
 end
 
 local function log_decision(action, detail)
@@ -55,8 +73,13 @@ local function show_message(id)
     end
 end
 
+local function actor_has(info)
+    local actor = db.actor
+    return actor and actor:has_info(info) or false
+end
+
 local function reset_sleep()
-    source, completed_source, fixed_dialog, wake_decision = nil, nil, nil, nil
+    forced_sleep, completed_source, wake_decision = nil, nil, nil
 end
 
 local function near_base(actor)
@@ -66,7 +89,7 @@ local function near_base(actor)
         return false
     end
 
-    -- Run only for a completed portable sleep. Use the live position, not the smart's cached distance.
+    -- Runs on a completed sleep or a save request. Use the live position, not the smart's cached distance.
     for _, smart in pairs(bases) do
         if smart.is_on_actor_level and smart.props and (smart.props.base or 0) > 0 then
             local base_pos = smart.position
@@ -78,13 +101,115 @@ local function near_base(actor)
     return false
 end
 
+local function in_combat()
+    local fighting = xr_combat_ignore and xr_combat_ignore.fighting_with_actor_npcs
+    return type(fighting) == "table" and next(fighting) ~= nil
+end
+
+local function is_bed(section)
+    local known = bed_sections[section]
+    if known == nil then
+        -- Placed furniture beds open the sleep dialog through their interaction callback.
+        local ini = ini_sys
+        known = ini and (ini:r_string_ex(section, "ui_on_interaction") == BED_CALLBACK
+            or ini:r_string_ex(section, "ui_on_simple_interaction") == BED_CALLBACK) or false
+        if not known then
+            if not bag_sections then
+                local items = itms_manager and itms_manager.ini_manager
+                bag_sections = items and utils_data and utils_data.collect_section(items, "sleeping_bag_ph_sections", true) or {}
+            end
+            known = bag_sections[section] and true or false
+        end
+        bed_sections[section] = known
+    end
+    return known
+end
+
+local function near_placed_bed(actor)
+    local pos = actor:position()
+    if level.iterate_nearest then
+        local found = false
+        level.iterate_nearest(pos, BED_RADIUS, function(obj)
+            found = obj and is_bed(obj:section()) or false
+            return found
+        end)
+        return found
+    end
+
+    -- Older engines: deployed sleeping bags from the stock tent script only.
+    local bags = item_tent and item_tent.get_spawned_sleepbags and item_tent.get_spawned_sleepbags()
+    local limit = BED_RADIUS * BED_RADIUS
+    for id in pairs(bags or {}) do
+        local obj = level.object_by_id(id)
+        if obj and pos:distance_to_sqr(obj:position()) <= limit then
+            return true
+        end
+    end
+    return false
+end
+
+local function near_bed(actor)
+    if utils_obj and utils_obj.npc_in_zone then
+        for i = 1, #SLEEP_ZONES do
+            if utils_obj.npc_in_zone(actor, SLEEP_ZONES[i]) then
+                return true
+            end
+        end
+    end
+    return near_placed_bed(actor)
+end
+
+-- Returns nil when a save is allowed here, otherwise the message to show.
+local function free_save_refusal(actor)
+    if free_save == FREE_OFF or not actor or not actor:alive() then
+        return "st_hardcore_saves_sleep_to_save"
+    end
+    if block_combat and in_combat() then
+        return "st_hardcore_saves_combat"
+    end
+    if free_save == FREE_BASES then
+        return not near_base(actor) and "st_hardcore_saves_save_at_base" or nil
+    end
+    return not (near_base(actor) and near_bed(actor)) and "st_hardcore_saves_save_near_bed" or nil
+end
+
+local function clear_grant()
+    -- The menu save dialog writes later while the game is paused. Keep the grant until play resumes.
+    if device():is_paused() then
+        return
+    end
+    save_granted = nil
+    UnregisterScriptCallback("actor_on_update", clear_grant)
+end
+
+local function grant_save()
+    if not save_granted then
+        RegisterScriptCallback("actor_on_update", clear_grant)
+    end
+    save_granted = true
+end
+
+local function revoke_grant()
+    if save_granted then
+        save_granted = nil
+        UnregisterScriptCallback("actor_on_update", clear_grant)
+    end
+end
+
 local function on_before_save_input(flags)
     if not enabled or flags.ret then
         return
     end
+    local refusal = free_save_refusal(db.actor)
+    if not refusal then
+        grant_save()
+        log_decision("allowed free save", free_save == FREE_BASES and "base" or "base bed")
+        return
+    end
     flags.ret = true
-    show_message("st_hardcore_saves_sleep_to_save")
-    log_decision("blocked save input", "normal UI")
+    exec_console_cmd("main_menu off")
+    show_message(refusal)
+    log_decision("blocked save input", refusal)
 end
 
 local function save_exists(name)
@@ -97,7 +222,7 @@ local function on_before_load_input(_, _, flags)
     end
     flags.ret = true
     local actor = db.actor
-    local name = actor and actor:alive() and hardcore_saves_retention.sleep_name(false)
+    local name = actor and actor:alive() and hardcore_saves_retention.quickload_name()
     if name and save_exists(name) then
         exec_console_cmd("load " .. name)
     else
@@ -142,7 +267,12 @@ local function on_console_command(previous, command, ...)
         if verb == "save" then
             if wake_decision and name == (user_name() or "") .. " - sleep" then
                 log_decision("allowed sleep save", completed_source or "unknown")
-                return previous("save " .. hardcore_saves_retention.sleep_name(true), ...)
+                return previous("save " .. hardcore_saves_retention.sleep_name(), ...)
+            end
+            if save_granted and name ~= "" then
+                hardcore_saves_retention.expect_base(name)
+                log_decision("writing free save", name)
+                return previous(command, ...)
             end
             log_decision("blocked scripted save", name)
             return
@@ -178,8 +308,9 @@ local function patch_autosave()
     end
 end
 
-local function finish_fixed_dialog(...)
-    fixed_dialog = nil
+local function finish_forced(...)
+    -- The dialog refuses to sleep when the actor is rested; only a started sleep counts as forced.
+    forced_sleep = actor_has("actor_is_sleeping") or nil
     return ...
 end
 
@@ -188,35 +319,25 @@ local function finish_wake(...)
     return ...
 end
 
+local function on_sleep()
+    -- Every sleep implementation sends this when it advances time, including animated sleeps
+    -- that never call dream_callback. Opening and cancelling the dialog never reaches it.
+    if not actor_has("actor_is_sleeping") then
+        return
+    end
+    -- sleep_active is given only at map sleep spots and cleared on cancel and wake.
+    completed_source = forced_sleep and "forced" or actor_has("sleep_active") and "fixed" or "portable"
+    forced_sleep = nil
+end
+
 local function patch_sleep(dialog)
-    local sleep, sleep_in_zone, sleep_bag = dialog.sleep, dialog.sleep_in_zone, dialog.sleep_bag
-    local sleep_forced, dream, wake = dialog.sleep_forced, dialog.dream_callback, dialog.dream_callback2
-    if type(sleep) ~= "function" or type(sleep_in_zone) ~= "function" or type(sleep_bag) ~= "function"
-        or type(sleep_forced) ~= "function" or type(dream) ~= "function" or type(wake) ~= "function" then
+    local sleep_forced, wake = dialog.sleep_forced, dialog.dream_callback2
+    if type(sleep_forced) ~= "function" or type(wake) ~= "function" then
         return false
     end
 
-    dialog.sleep = function(...)
-        source = fixed_dialog and "fixed" or "other"
-        return sleep(...)
-    end
-    dialog.sleep_in_zone = function(...)
-        fixed_dialog = true
-        return finish_fixed_dialog(sleep_in_zone(...))
-    end
-    dialog.sleep_bag = function(...)
-        source = "portable"
-        return sleep_bag(...)
-    end
     dialog.sleep_forced = function(...)
-        source = "forced"
-        return sleep_forced(...)
-    end
-    dialog.dream_callback = function(...)
-        -- This callback advances time. Opening and cancelling the dialog never reaches it.
-        completed_source = source or "other"
-        source = nil
-        return dream(...)
+        return finish_forced(sleep_forced(...))
     end
     dialog.dream_callback2 = function(...)
         if enabled and completed_source then
@@ -251,6 +372,7 @@ end
 
 local function on_destroy()
     reset_sleep()
+    revoke_grant()
     recovery_name, recovery_armed = nil, nil
     hardcore_saves_transitions.clear_pending()
     hardcore_saves_retention.clear()
@@ -269,10 +391,7 @@ function on_game_start()
     end
 
     installed = true
-    enabled, fixed_only = defaults.enabled, defaults.fixed_only
-    restrict_transitions, allow_autosaves, debug_log = defaults.restrict_transitions, defaults.allow_autosaves, defaults.debug_log
-    radius_squared = defaults.base_radius * defaults.base_radius
-    apply_retention(option_default)
+    apply_options(option_default)
     _G.exec_console_cmd = function(command, ...)
         return on_console_command(previous_console, command, ...)
     end
@@ -287,6 +406,7 @@ function on_game_start()
         RegisterScriptCallback("on_luabind_fatal_error", on_lua_fatal_error)
     end
     RegisterScriptCallback("on_option_change", load_options)
+    RegisterScriptCallback("actor_on_sleep", on_sleep)
     RegisterScriptCallback("actor_on_first_update", on_first_update)
     RegisterScriptCallback("actor_on_net_destroy", on_destroy)
     RegisterScriptCallback("save_state", on_save_state)

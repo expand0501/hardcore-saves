@@ -3,18 +3,18 @@
     <string id="ui_mcm_menu_hardcore_saves"><text>Хардкорные сохранения</text></string>
     <string id="ui_mcm_hardcore_saves_credits"><text>Автор: Expand</text></string>
     <string id="ui_mcm_hardcore_saves_enabled"><text>Хардкорные сохранения</text></string>
-    <string id="ui_mcm_hardcore_saves_enabled_desc"><text>Сохраняет игру после подходящего сна и блокирует обычные сохранения. Сохранения по таймеру можно разрешить отдельно. В режиме «Железный человек» архивация отключена. Перед включением отключите YACS в MO2.</text></string>
+    <string id="ui_mcm_hardcore_saves_enabled_desc"><text>Сохраняет игру после подходящего сна и блокирует обычные сохранения, если их не разрешает «Свободное сохранение». Сохранения по таймеру можно разрешить отдельно. В режиме «Железный человек» архивация отключена. Перед включением отключите YACS в MO2.</text></string>
     <string id="ui_mcm_hardcore_saves_fixed_only"><text>Только стационарные кровати и базы</text></string>
-    <string id="ui_mcm_hardcore_saves_fixed_only_desc"><text>Сон в стационарных местах сохраняет игру везде. Спальники и переносные кровати сохраняют игру возле баз НПС. Сон от лекарств и потеря сознания не дают сохранение. Отключите настройку, чтобы сохраняться после любого завершённого сна.</text></string>
+    <string id="ui_mcm_hardcore_saves_fixed_only_desc"><text>Сон в стационарных местах сохраняет игру везде. Остальной сон, например в спальнике или переносной кровати, сохраняет игру возле баз НПС. Сон от лекарств и потеря сознания не дают сохранение. Отключите настройку, чтобы сохраняться после любого завершённого сна.</text></string>
     <string id="ui_mcm_hardcore_saves_base_radius"><text>Радиус базы (м)</text></string>
-    <string id="ui_mcm_hardcore_saves_base_radius_desc"><text>Максимальное расстояние от центра базы НПС на текущей карте, на котором сон в спальнике или переносной кровати сохраняет игру.</text></string>
+    <string id="ui_mcm_hardcore_saves_base_radius_desc"><text>Максимальное расстояние от центра базы НПС на текущей карте, на котором сон в спальнике или переносной кровати сохраняет игру и работает «Свободное сохранение».</text></string>
     <string id="ui_mcm_hardcore_saves_restrict_transitions"><text>Ограничить автосохранения при переходе</text></string>
     <string id="ui_mcm_hardcore_saves_restrict_transitions_desc"><text>После прибытия автосохранение переносится в архив, если для кнопки «Продолжить» есть другое рабочее сохранение этого прохождения. При выключенной настройке и в режиме «Железный человек» автосохранение остаётся доступным.</text></string>
     <string id="st_hardcore_saves_transition_retained"><text>Автосохранение при переходе оставлено для кнопки «Продолжить».</text></string>
     <string id="ui_mcm_hardcore_saves_debug_log"><text>Отладочный журнал</text></string>
     <string id="ui_mcm_hardcore_saves_debug_log_desc"><text>Записывает в журнал X-Ray решения о сохранении и пути к архивным сохранениям.</text></string>
     <string id="st_hardcore_saves_sleep_to_save"><text>Поспите, чтобы сохранить игру.</text></string>
-    <string id="st_hardcore_saves_no_quickload"><text>Быстрая загрузка недоступна. Воспользуйтесь меню загрузки.</text></string>
+    <string id="st_hardcore_saves_no_quickload"><text>Быстрая загрузка недоступна: у персонажа нет сохранения после сна или на базе. Воспользуйтесь меню загрузки.</text></string>
     <string id="st_hardcore_saves_no_recovery"><text>Аварийное сохранение Lua недоступно. Воспользуйтесь меню загрузки.</text></string>
     <string id="ui_mcm_hardcore_saves_keep_sleep"><text>Сохранение после сна</text></string>
     <string id="ui_mcm_hardcore_saves_keep_sleep_desc"><text>После успешного сохранения сна переносит в архив старые сохранения сна этого персонажа.</text></string>
@@ -29,4 +29,14 @@
     <string id="ui_mcm_hardcore_saves_keep_only_last"><text>Оставлять только последнее сохранение для:</text></string>
     <string id="ui_mcm_hardcore_saves_allow_autosaves"><text>Разрешить сохранения по таймеру</text></string>
     <string id="ui_mcm_hardcore_saves_allow_autosaves_desc"><text>Разрешает встроенное сохранение tempsave. Укажите интервал больше нуля в настройке автосохранения в меню игры.</text></string>
+    <string id="ui_mcm_hardcore_saves_free_save"><text>Свободное сохранение</text></string>
+    <string id="ui_mcm_hardcore_saves_free_save_desc"><text>Разрешает быстрые сохранения и сохранения через меню без сна. «Сохранение на базах»: в радиусе базы НПС. «Сохранение у кроватей»: в радиусе базы и у стационарного места для сна или не дальше 3 м от поставленной кровати или спальника.</text></string>
+    <string id="ui_mcm_lst_hardcore_saves_free_off"><text>Выключено</text></string>
+    <string id="ui_mcm_lst_hardcore_saves_free_bases"><text>Сохранение на базах</text></string>
+    <string id="ui_mcm_lst_hardcore_saves_free_beds"><text>Сохранение у кроватей</text></string>
+    <string id="ui_mcm_hardcore_saves_block_combat"><text>Запрет сохранения в бою</text></string>
+    <string id="ui_mcm_hardcore_saves_block_combat_desc"><text>Свободное сохранение недоступно, пока враги ведут с вами бой. На сохранение после сна не влияет.</text></string>
+    <string id="st_hardcore_saves_combat"><text>Нельзя сохраняться во время боя.</text></string>
+    <string id="st_hardcore_saves_save_at_base"><text>Сохраниться можно на базе или после сна.</text></string>
+    <string id="st_hardcore_saves_save_near_bed"><text>Сохраниться можно у кровати на базе или после сна.</text></string>
 </string_table>
