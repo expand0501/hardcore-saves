@@ -33,7 +33,7 @@ Sleep checkpoints for GAMMA 0.9.5 and dev2. Expand approved the gameplay rules o
 ## Open items
 
 - Warfare mode: captured bases are judged by the listed owner; not researched (Expand accepted, 2026-12-09).
-- 1.3.0 not tested in game. Owners worth checking there: smaller Agroprom base (stalker), jup_b41 (ecolog), zat_b18 and Doctor (stalker).
+- 1.3.0 released without an in-game test (Expand, 2026-12-09). Owners worth checking there: smaller Agroprom base (stalker), jup_b41 (ecolog), zat_b18 and Doctor (stalker).
 - Retention reads whole `.scoc` sidecars on the main thread; measure on a large save folder before optimizing.
 
 ## More detail
