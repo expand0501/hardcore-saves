@@ -1,4 +1,4 @@
--- Hardcore Saves 1.2.0 by Expand
+-- Hardcore Saves 1.3.0 by Expand
 
 function on_mcm_load()
     local default = zz_hardcore_saves.option_default
@@ -8,6 +8,7 @@ function on_mcm_load()
             { id = "credits", type = "desc", text = "ui_mcm_hardcore_saves_credits" },
             { id = "enabled", type = "check", val = 1, def = default("enabled") },
             { id = "fixed_only", type = "check", val = 1, def = default("fixed_only") },
+            { id = "friendly_only", type = "check", val = 1, def = default("friendly_only") },
             { id = "base_radius", type = "track", val = 2, min = 10, max = 100, step = 5, def = default("base_radius") },
             { id = "free_save", type = "list", val = 2, def = default("free_save"),
                 content = { {0, "hardcore_saves_free_off"}, {1, "hardcore_saves_free_bases"}, {2, "hardcore_saves_free_beds"} } },

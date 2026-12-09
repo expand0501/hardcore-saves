@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Add Only friendly or neutral bases (on by default): no free save and no sleep save within the base radius of a hostile base. A disguise counts until you are exposed.
+- Remove the separate Monolith rule. Monolith bases are now ordinary entries of the base list, so faction relations decide who can save there. Monolith characters can now save at fixed sleep spots away from bases.
+- The base list now names each base's owner. `[hardcore_saves_monolith_bases]` is merged into `[hardcore_saves_bases]`.
+
 ## 1.2.0
 
 - Monolith characters save only at Monolith bases: free saves and sleep saves, fixed sleep spots included.

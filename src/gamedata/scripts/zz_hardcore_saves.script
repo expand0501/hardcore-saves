@@ -1,10 +1,10 @@
--- Hardcore Saves 1.2.0 by Expand
+-- Hardcore Saves 1.3.0 by Expand
 
 local FREE_OFF, FREE_BASES, FREE_BEDS = 0, 1, 2
 local BED_RADIUS = 3
 local BED_CALLBACK = "ui_sleep_dialog.sleep_bag"
 local BASES_LTX = "misc\\hardcore_saves_bases.ltx"
-local BASES_SECTION, MONOLITH_SECTION = "hardcore_saves_bases", "hardcore_saves_monolith_bases"
+local BASES_SECTION = "hardcore_saves_bases"
 -- Map sleep spots, as listed by the stock sleep dialog (a local table there).
 local SLEEP_ZONES = {
     "actor_surge_hide_2", "agr_army_sleep", "agr_sr_sleep_tunnel", "agr_sr_sleep_wagon", "bar_actor_sleep_zone",
@@ -15,17 +15,17 @@ local SLEEP_ZONES = {
 }
 
 local defaults = {
-    enabled = true, fixed_only = true, base_radius = 50, free_save = FREE_OFF, block_combat = true,
+    enabled = true, fixed_only = true, friendly_only = true, base_radius = 50, free_save = FREE_OFF, block_combat = true,
     restrict_transitions = false, keep_sleep = false, keep_transfer = false, keep_crash = false, keep_recovery = false,
     clear_on_sleep = false, allow_autosaves = false, debug_log = false
 }
-local enabled, fixed_only, radius_squared, free_save, block_combat, restrict_transitions, debug_log
+local enabled, fixed_only, friendly_only, radius_squared, free_save, block_combat, restrict_transitions, debug_log
 local keep_transfer
 local installed, forced_sleep, completed_source, wake_decision, save_granted
 local recovery_name, recovery_armed
 local allow_autosaves, in_autosave_timer
 local bed_sections, bag_sections = {}, nil
-local base_names = {}
+local bases
 local match, lower = string.match, string.lower
 
 function option_default(key)
@@ -43,6 +43,7 @@ end
 local function apply_options(read_setting)
     enabled = read_setting("enabled")
     fixed_only = read_setting("fixed_only")
+    friendly_only = read_setting("friendly_only")
     local radius = math.max(10, math.min(100, read_setting("base_radius")))
     radius_squared = radius * radius
     free_save = read_setting("free_save")
@@ -86,52 +87,66 @@ local function reset_sleep()
 end
 
 -- The game's own "base" smart property also marks camps and ruins, so the bases are listed by name.
-local function read_base_names(section)
-    local names = {}
+local function read_bases()
+    local list = {}
     local ini = ini_file(BASES_LTX)
-    if ini and ini:section_exist(section) then
-        for i = 0, ini:line_count(section) - 1 do
-            local _, name = ini:r_line(section, i, "", "")
+    if ini and ini:section_exist(BASES_SECTION) then
+        for i = 0, ini:line_count(BASES_SECTION) - 1 do
+            local _, name, owner = ini:r_line(BASES_SECTION, i, "", "")
             if name and name ~= "" then
-                names[#names + 1] = name
+                list[#list + 1] = { name = name, owner = owner ~= "" and owner or nil }
             end
         end
     end
-    if #names == 0 then
-        printf("[Hardcore Saves] No bases listed in [%s] of %s.", section, BASES_LTX)
+    if #list == 0 then
+        printf("[Hardcore Saves] No bases listed in [%s] of %s.", BASES_SECTION, BASES_LTX)
     end
-    return names
+    return list
 end
 
--- The true faction: a disguise does not change which bases count.
-local function is_monolith()
-    return db.actor and type(get_actor_true_community) == "function" and get_actor_true_community() == "monolith" or false
+-- The current community is the disguise's faction until the disguise is blown, then the true one.
+local function is_hostile(owner, actor)
+    local registry = relation_registry
+    if not owner or not registry then
+        return false
+    end
+    local community = character_community(actor)
+    local relation = registry.community_relation(owner, community)
+    local goodwill = registry.community_goodwill(owner, AC_ID)
+    return (relation or 0) + (goodwill or 0) <= game_relations.ENEMIES
 end
 
-local function near_base(actor)
+-- Returns whether a listed base is in range, and whether any base in range is hostile.
+local function base_status(actor)
     local smarts = SIMBOARD and SIMBOARD.smarts_by_names
     local pos = smarts and actor:position()
     if not pos then
-        return false
+        return false, false
     end
 
     -- Runs on a completed sleep or a save request. Use the live position, not the smart's cached distance.
-    local section = is_monolith() and MONOLITH_SECTION or BASES_SECTION
-    local names = base_names[section]
-    if not names then
-        names = read_base_names(section)
-        base_names[section] = names
-    end
-    for i = 1, #names do
-        local smart = smarts[names[i]]
+    bases = bases or read_bases()
+    local near = false
+    for i = 1, #bases do
+        local base = bases[i]
+        local smart = smarts[base.name]
         if smart and smart.is_on_actor_level then
             local base_pos = smart.position
             if base_pos and pos:distance_to_sqr(base_pos) <= radius_squared then
-                return true
+                near = true
+                if not friendly_only then
+                    break
+                end
+                -- Contested smarts change hands; the game tracks their holder.
+                local owner = smart.faction_controlled and smart.faction or base.owner
+                if is_hostile(owner, actor) then
+                    log_decision("hostile base", base.name .. " / " .. owner)
+                    return true, true
+                end
             end
         end
     end
-    return false
+    return near, false
 end
 
 local function in_combat()
@@ -194,23 +209,20 @@ end
 
 -- Returns nil when a save is allowed here, otherwise the message to show.
 local function free_save_refusal(actor)
-    local monolith = is_monolith()
     if free_save == FREE_OFF or not actor or not actor:alive() then
-        return monolith and "st_hardcore_saves_sleep_to_save_monolith" or "st_hardcore_saves_sleep_to_save"
+        return "st_hardcore_saves_sleep_to_save"
     end
     if block_combat and in_combat() then
         return "st_hardcore_saves_combat"
     end
+    local near, hostile = base_status(actor)
+    if hostile then
+        return "st_hardcore_saves_hostile_base"
+    end
     if free_save == FREE_BASES then
-        if near_base(actor) then
-            return nil
-        end
-        return monolith and "st_hardcore_saves_save_at_monolith" or "st_hardcore_saves_save_at_base"
+        return not near and "st_hardcore_saves_save_at_base" or nil
     end
-    if near_base(actor) and near_bed(actor) then
-        return nil
-    end
-    return monolith and "st_hardcore_saves_save_near_monolith_bed" or "st_hardcore_saves_save_near_bed"
+    return not (near and near_bed(actor)) and "st_hardcore_saves_save_near_bed" or nil
 end
 
 local function clear_grant()
@@ -371,12 +383,19 @@ local function on_sleep()
 end
 
 local function sleep_qualifies(actor)
-    if is_monolith() then
-        -- Monolith players save only at their own bases, fixed sleep spots elsewhere included.
-        return (not fixed_only or completed_source ~= "forced") and near_base(actor)
+    if fixed_only and completed_source == "forced" then
+        return false
     end
-    return not fixed_only or completed_source == "fixed"
-        or (completed_source == "portable" and near_base(actor))
+    local anywhere = not fixed_only or completed_source == "fixed"
+    if anywhere and not friendly_only then
+        return true
+    end
+    local near, hostile = base_status(actor)
+    if hostile then
+        show_message("st_hardcore_saves_hostile_base")
+        return false
+    end
+    return anywhere or near
 end
 
 local function patch_sleep(dialog)

@@ -1,4 +1,4 @@
-Hardcore Saves 1.2.0 by Expand
+Hardcore Saves 1.3.0 by Expand
 
 Install in MO2. Disable 203- YACS Better Campfire Saves and the G.A.M.M.A.
 YACS no quit variant if enabled. Enable one copy of Hardcore Saves.
@@ -22,11 +22,17 @@ gamedata\configs\misc\hardcore_saves_bases.ltx. Other campfires, ruins and
 lone sleeping places are not bases, although fixed map sleep spots still
 save after sleeping.
 
-Monolith characters have their own list of Monolith bases. They can save only
-there: free saves and sleep saves, fixed sleep spots included, whether Fixed
-beds and bases only is on or off. Other characters cannot use Monolith bases
-for free saves or for sleeping in a bag or placed bed. A disguise does not
-change your faction. Automatic saves are not affected.
+Only friendly or neutral bases is on by default. Within the base radius of a
+base that is hostile to you, nothing saves: no free save and no sleep save,
+fixed sleep spots included, whether Fixed beds and bases only is on or off.
+Sleep spots away from bases are not affected. Hostility is the base owner's
+faction relation to you plus your goodwill with that faction. A disguise
+counts as your faction until you are exposed; after that your real faction
+counts. With the option off, faction relations do not matter. Monolith bases
+are ordinary entries of the list, owned by Monolith. The owners are fixed in
+the list (a few smarts the game itself tracks as contested use their current
+holder), so bases captured in Warfare mode may be judged by their old owner.
+Automatic saves are not affected.
 
 Allow timed autosaves defaults off. Turn it on to allow the built-in timed
 tempsave. Set Autosave every X min in the game options to a positive interval.

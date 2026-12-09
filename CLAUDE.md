@@ -5,8 +5,9 @@ Sleep checkpoints for GAMMA 0.9.5 and dev2. Expand approved the gameplay rules o
 - Hardcore Saves (MCM, on): block ordinary save inputs and scripted regular saves. Off: pass those paths through.
 - Fixed beds and bases only (MCM, on): fixed map sleep spots always qualify. Every other non-forced sleep (bags, placed beds, safe-zone sleeps) qualifies within the base radius of a listed base. Medicine and pass-outs do not qualify. Off: all completed sleeps qualify.
 - Base radius (MCM, 50 m): distance from the actor to a listed base on the current level.
-- Bases (fixed, ltx): smart terrain names in `hardcore_saves_bases.ltx`, approved 2026-12-09 (major bases, faction camps, Garbage hangar, smaller Agroprom base, Rostok and Monolith camps). Not `props.base` (also marks camps and ruins) and not Revival System's sleep places (mixes lone spots with bases).
-- Monolith (fixed, approved 2026-12-09): a true-faction Monolith actor counts only `[hardcore_saves_monolith_bases]`, everyone else only `[hardcore_saves_bases]`. Monolith sleep saves need a Monolith base, fixed spots included; with Fixed beds and bases only on, forced sleep still never saves; off, any completed sleep there saves. Others keep fixed spots anywhere. Automatic saves are unaffected.
+- Bases (fixed, ltx): `smart_name = owner_faction` in `hardcore_saves_bases.ltx` (major bases, faction camps, Garbage hangar, smaller Agroprom base, Rostok and Monolith camps). Not `props.base` (also marks camps and ruins) and not Revival System's sleep places (mixes lone spots with bases). For `faction_controlled` smarts the live `smart.faction` wins over the listed owner.
+- Only friendly or neutral bases (MCM, on; approved 2026-12-09): within the radius of any hostile listed base nothing saves, free or after sleep, fixed spots and Fixed beds and bases only = off included. Spots away from bases are unaffected. Off: no faction checks. Replaced the separate Monolith rule; Monolith characters follow the same rules as everyone.
+- Hostile (fixed, script): `community_relation(owner, current community) + community_goodwill(owner, actor) <= game_relations.ENEMIES`. The current community follows the disguise and reverts when exposed, so there are no disguise hooks.
 - Free saving (MCM list, Off): Save at bases = quicksave, menu save and F6 allowed within the base radius. Save near beds = also requires a map sleep zone or a placed bed / sleeping bag within 3 m (fixed). Approved 2026-12-08.
 - No saving in combat (MCM, on): refuses free saves while `xr_combat_ignore.fighting_with_actor_npcs` is non-empty. The wake save is never blocked. Off: no combat check.
 - Quickload: newest owned save of kind `sleep` or `base`.
@@ -31,6 +32,8 @@ Sleep checkpoints for GAMMA 0.9.5 and dev2. Expand approved the gameplay rules o
 
 ## Open items
 
+- Warfare mode: captured bases are judged by the listed owner; not researched (Expand accepted, 2026-12-09).
+- 1.3.0 not tested in game. Owners worth checking there: smaller Agroprom base (stalker), jup_b41 (ecolog), zat_b18 and Doctor (stalker).
 - Retention reads whole `.scoc` sidecars on the main thread; measure on a large save folder before optimizing.
 
 ## More detail

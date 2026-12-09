@@ -1,4 +1,4 @@
--- Hardcore Saves 1.2.0 by Expand
+-- Hardcore Saves 1.3.0 by Expand
 
 local SAVE_PATH = "$game_saves$"
 local EVENT = "hardcore_saves_retention"

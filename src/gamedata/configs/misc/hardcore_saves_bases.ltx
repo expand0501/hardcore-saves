@@ -1,83 +1,82 @@
-; Hardcore Saves: the smart terrains that count as a base (free saving and the base rule for sleeping).
-; One smart terrain name per line; the base radius is measured from its position.
-; Monolith players use [hardcore_saves_monolith_bases] only; everyone else uses [hardcore_saves_bases] only.
-; Another mod can add or remove lines with DLTX: mod_hardcore_saves_bases_<name>.ltx, ![hardcore_saves_bases] or
-; ![hardcore_saves_monolith_bases].
+; Hardcore Saves: the smart terrains that count as a base (free saving and the base rules for sleeping).
+; One "smart_terrain_name = owner_faction" per line; the base radius is measured from the smart's position.
+; The owner decides whether the base is hostile. For smarts the game marks as faction controlled, the current
+; holder is used instead. A line without an owner is never hostile.
+; Another mod can add, change or remove lines with DLTX: mod_hardcore_saves_bases_<name>.ltx, ![hardcore_saves_bases].
 
 [hardcore_saves_bases]
 ; Great Swamps: Clear Sky base, Doctor
-mar_smart_terrain_base
-mar_smart_terrain_doc
+mar_smart_terrain_base = csky
+mar_smart_terrain_doc = stalker
 ; Cordon: rookie village, military base, farmhouse
-esc_smart_terrain_2_12
-esc_smart_terrain_3_16
-esc_smart_terrain_5_7
+esc_smart_terrain_2_12 = stalker
+esc_smart_terrain_3_16 = army
+esc_smart_terrain_5_7 = stalker
 ; Garbage: hangar
-gar_smart_terrain_3_5
+gar_smart_terrain_3_5 = stalker
 ; Darkscape: farmhouse
-ds2_domik_st
+ds2_domik_st = stalker
 ; Agroprom: larger base, smaller base
-agr_smart_terrain_1_6
-agr_smart_terrain_1_6_near_1
-agr_smart_terrain_1_6_near_2
-agr_smart_terrain_4_4
-agr_smart_terrain_4_4_near_1
-agr_smart_terrain_4_4_near_2
-agr_smart_terrain_4_4_near_3
+agr_smart_terrain_1_6 = army
+agr_smart_terrain_1_6_near_1 = army
+agr_smart_terrain_1_6_near_2 = army
+agr_smart_terrain_4_4 = stalker
+agr_smart_terrain_4_4_near_1 = stalker
+agr_smart_terrain_4_4_near_2 = stalker
+agr_smart_terrain_4_4_near_3 = stalker
 ; Dark Valley
-val_smart_terrain_7_3
-val_smart_terrain_7_4
-val_smart_terrain_7_5
-val_smart_terrain_8_6
-val_smart_terrain_9_4
+val_smart_terrain_7_3 = bandit
+val_smart_terrain_7_4 = bandit
+val_smart_terrain_7_5 = bandit
+val_smart_terrain_8_6 = bandit
+val_smart_terrain_9_4 = bandit
 ; Bar: 100 Rads area, Duty headquarters
-bar_visitors
-bar_dolg_general
-bar_dolg_bunker
+bar_visitors = stalker
+bar_dolg_general = dolg
+bar_dolg_bunker = dolg
 ; Rostok camps
-ros_smart_killers1
-ros_smart_stalker_killers1
-ros_smart_stalker1
+ros_smart_killers1 = bandit
+ros_smart_stalker_killers1 = killer
+ros_smart_stalker1 = stalker
 ; Yantar: scientist bunker
-yan_smart_terrain_6_4
+yan_smart_terrain_6_4 = ecolog
 ; Army Warehouses: Freedom base
-mil_smart_terrain_7_7
-mil_smart_terrain_7_8
-mil_smart_terrain_7_10
-mil_smart_terrain_7_12
+mil_smart_terrain_7_7 = freedom
+mil_smart_terrain_7_8 = freedom
+mil_smart_terrain_7_10 = freedom
+mil_smart_terrain_7_12 = freedom
 ; Dead City
-cit_killers
+cit_killers = killer
 ; Truck Cemetery
-trc_sim_20
+trc_sim_20 = bandit
 ; Zaton
-zat_stalker_base_smart
-zat_b40_smart_terrain
-zat_medic_home_smart
-zat_b18
+zat_stalker_base_smart = stalker
+zat_b40_smart_terrain = killer
+zat_medic_home_smart = stalker
+zat_b18 = stalker
 ; Jupiter
-jup_a6
-jup_a12
-jup_b41
+jup_a6 = stalker
+jup_a12 = bandit
+jup_b41 = ecolog
 ; Pripyat (Call of Pripyat map): stalker base
-pri_a16
+pri_a16 = stalker
 
-[hardcore_saves_monolith_bases]
 ; Radar, Pripyat, power plant, Generators
-rad2_loner_0000
-rad2_loner_0001
-rad2_loner_0002
-rad_antenna_monolith
-rad_antenna_patrol
-pri_depot
-pri_monolith
-pri_smart_monolith_stalker6
-aes_smart_terrain_monolit_blockpost
-aes_smart_terrain_monolit_blockpost4
-aes2_monolith_camp1
-aes2_monolith_camp2
-aes2_monolith_camp3
-aes2_monolith_camp4
-gen_smart_terrain_lab_entrance
+rad2_loner_0000 = monolith
+rad2_loner_0001 = monolith
+rad2_loner_0002 = monolith
+rad_antenna_monolith = monolith
+rad_antenna_patrol = monolith
+pri_depot = monolith
+pri_monolith = monolith
+pri_smart_monolith_stalker6 = monolith
+aes_smart_terrain_monolit_blockpost = monolith
+aes_smart_terrain_monolit_blockpost4 = monolith
+aes2_monolith_camp1 = monolith
+aes2_monolith_camp2 = monolith
+aes2_monolith_camp3 = monolith
+aes2_monolith_camp4 = monolith
+gen_smart_terrain_lab_entrance = monolith
 ; Pripyat (Call of Pripyat map): theater room, service center (KBO)
-mlr_terrain
-kbo_terrain
+mlr_terrain = monolith
+kbo_terrain = monolith
