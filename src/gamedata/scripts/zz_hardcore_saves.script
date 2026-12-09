@@ -1,8 +1,9 @@
--- Hardcore Saves 1.1.0 by Expand
+-- Hardcore Saves 1.1.1 by Expand
 
 local FREE_OFF, FREE_BASES, FREE_BEDS = 0, 1, 2
 local BED_RADIUS = 3
 local BED_CALLBACK = "ui_sleep_dialog.sleep_bag"
+local BASES_LTX, BASES_SECTION = "misc\\hardcore_saves_bases.ltx", "hardcore_saves_bases"
 -- Map sleep spots, as listed by the stock sleep dialog (a local table there).
 local SLEEP_ZONES = {
     "actor_surge_hide_2", "agr_army_sleep", "agr_sr_sleep_tunnel", "agr_sr_sleep_wagon", "bar_actor_sleep_zone",
@@ -23,6 +24,7 @@ local installed, forced_sleep, completed_source, wake_decision, save_granted
 local recovery_name, recovery_armed
 local allow_autosaves, in_autosave_timer
 local bed_sections, bag_sections = {}, nil
+local base_names
 local match, lower = string.match, string.lower
 
 function option_default(key)
@@ -82,16 +84,36 @@ local function reset_sleep()
     forced_sleep, completed_source, wake_decision = nil, nil, nil
 end
 
+-- The game's own "base" smart property also marks camps and ruins, so the bases are listed by name.
+local function read_base_names()
+    local names = {}
+    local ini = ini_file(BASES_LTX)
+    if ini and ini:section_exist(BASES_SECTION) then
+        for i = 0, ini:line_count(BASES_SECTION) - 1 do
+            local _, name = ini:r_line(BASES_SECTION, i, "", "")
+            if name and name ~= "" then
+                names[#names + 1] = name
+            end
+        end
+    end
+    if #names == 0 then
+        printf("[Hardcore Saves] No bases listed in %s. Nowhere counts as a base.", BASES_LTX)
+    end
+    return names
+end
+
 local function near_base(actor)
-    local bases = SIMBOARD and SIMBOARD.smarts_by_names
-    local pos = bases and actor:position()
+    local smarts = SIMBOARD and SIMBOARD.smarts_by_names
+    local pos = smarts and actor:position()
     if not pos then
         return false
     end
 
     -- Runs on a completed sleep or a save request. Use the live position, not the smart's cached distance.
-    for _, smart in pairs(bases) do
-        if smart.is_on_actor_level and smart.props and (smart.props.base or 0) > 0 then
+    base_names = base_names or read_base_names()
+    for i = 1, #base_names do
+        local smart = smarts[base_names[i]]
+        if smart and smart.is_on_actor_level then
             local base_pos = smart.position
             if base_pos and pos:distance_to_sqr(base_pos) <= radius_squared then
                 return true

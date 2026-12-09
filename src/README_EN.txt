@@ -1,4 +1,4 @@
-Hardcore Saves 1.1.0 by Expand
+Hardcore Saves 1.1.1 by Expand
 
 Install in MO2. Disable 203- YACS Better Campfire Saves and the G.A.M.M.A.
 YACS no quit variant if enabled. Enable one copy of Hardcore Saves.
@@ -12,17 +12,22 @@ Quickload loads the newest sleep or free save of this campaign while you
 are alive. Use Load Game for untagged saves, other checkpoints, or after death.
 
 Free saving is off by default. Save at bases allows quicksave, menu saves
-and F6 within the base radius of a map-defined NPC base. Save near beds also
+and F6 within the base radius of a base. Save near beds also
 requires a fixed map sleep spot or a placed bed or sleeping bag within 3 m.
 No saving in combat is on by default: free saves are refused while enemies
 are fighting you. The save after sleeping is not affected.
+
+A base is a major base or faction camp from the mod's list in
+gamedata\configs\misc\hardcore_saves_bases.ltx. Other campfires, ruins and
+lone sleeping places are not bases, although fixed map sleep spots still
+save after sleeping.
 
 Allow timed autosaves defaults off. Turn it on to allow the built-in timed
 tempsave. Set Autosave every X min in the game options to a positive interval.
 
 Fixed beds and bases only is enabled by default. Fixed map sleep spots always
 qualify. Other sleeps, such as sleeping bags and Hideout Furniture beds,
-qualify within 50 m of a map-defined NPC base on the current map. Medicine-induced sleep and pass-outs
+qualify within 50 m of a base on the current map. Medicine-induced sleep and pass-outs
 do not qualify. With the option off, any completed sleep can save. You can
 change the radius in MCM. Disabling Hardcore Saves restores ordinary saves.
 Animated sleep mods such as Sleep Animation and its alarm watch are supported.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- Fix saving at places that are not bases, such as the campfire at the ruined rail bridge in Cordon.
+- Bases are now a fixed list of major bases and faction camps (`configs/misc/hardcore_saves_bases.ltx`) instead of every spot the game flags as a base. This affects free saving and sleeping in a bag or placed bed.
+
 ## 1.1.0
 
 - Add Free saving in MCM: Save at bases or Save near beds (fixed sleep spots, placed beds and sleeping bags at a base).

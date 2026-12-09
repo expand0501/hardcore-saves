@@ -3,8 +3,9 @@
 Sleep checkpoints for GAMMA 0.9.5 and dev2. Expand approved the gameplay rules on 2026-12-05.
 
 - Hardcore Saves (MCM, on): block ordinary save inputs and scripted regular saves. Off: pass those paths through.
-- Fixed beds and bases only (MCM, on): fixed map sleep spots always qualify. Every other non-forced sleep (bags, placed beds, safe-zone sleeps) qualifies within the base radius of a map-defined base. Medicine and pass-outs do not qualify. Off: all completed sleeps qualify.
-- Base radius (MCM, 50 m): distance from the actor to a map-defined base on the current level.
+- Fixed beds and bases only (MCM, on): fixed map sleep spots always qualify. Every other non-forced sleep (bags, placed beds, safe-zone sleeps) qualifies within the base radius of a listed base. Medicine and pass-outs do not qualify. Off: all completed sleeps qualify.
+- Base radius (MCM, 50 m): distance from the actor to a listed base on the current level.
+- Bases (fixed, ltx): smart terrain names in `hardcore_saves_bases.ltx`, approved 2026-12-09 (major bases, faction camps, Garbage hangar, smaller Agroprom base, Rostok and Monolith camps). Not `props.base` (also marks camps and ruins) and not Revival System's sleep places (mixes lone spots with bases).
 - Free saving (MCM list, Off): Save at bases = quicksave, menu save and F6 allowed within the base radius. Save near beds = also requires a map sleep zone or a placed bed / sleeping bag within 3 m (fixed). Approved 2026-12-08.
 - No saving in combat (MCM, on): refuses free saves while `xr_combat_ignore.fighting_with_actor_npcs` is non-empty. The wake save is never blocked. Off: no combat check.
 - Quickload: newest owned save of kind `sleep` or `base`.
@@ -15,6 +16,7 @@ Sleep checkpoints for GAMMA 0.9.5 and dev2. Expand approved the gameplay rules o
 ## Files
 
 - `zz_hardcore_saves.script`: options, save/load input, console wrapper, sleep detection, free saving.
+- `src/gamedata/configs/misc/hardcore_saves_bases.ltx`: the base list (DLTX-extendable).
 - `hardcore_saves_retention.script`: owner tags (kinds sleep, base, transfer, crash, recovery, other), sleep slot names, quickload lookup, retention jobs.
 - `hardcore_saves_transitions.script`: transfer markers, archive moves.
 - `hardcore_saves_mcm.script`: MCM tree (defaults from `zz_hardcore_saves.option_default`).
