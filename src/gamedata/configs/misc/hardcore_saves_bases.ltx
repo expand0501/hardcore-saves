@@ -1,6 +1,8 @@
 ; Hardcore Saves: the smart terrains that count as a base (free saving and the base rule for sleeping).
 ; One smart terrain name per line; the base radius is measured from its position.
-; Another mod can add or remove lines with DLTX: mod_hardcore_saves_bases_<name>.ltx, ![hardcore_saves_bases].
+; Monolith players use [hardcore_saves_monolith_bases] only; everyone else uses [hardcore_saves_bases] only.
+; Another mod can add or remove lines with DLTX: mod_hardcore_saves_bases_<name>.ltx, ![hardcore_saves_bases] or
+; ![hardcore_saves_monolith_bases].
 
 [hardcore_saves_bases]
 ; Great Swamps: Clear Sky base, Doctor
@@ -58,7 +60,9 @@ jup_a12
 jup_b41
 ; Pripyat (Call of Pripyat map): stalker base
 pri_a16
-; Monolith camps: Radar, Pripyat outskirts, power plant, Generators
+
+[hardcore_saves_monolith_bases]
+; Radar, Pripyat, power plant, Generators
 rad2_loner_0000
 rad2_loner_0001
 rad2_loner_0002
@@ -74,3 +78,6 @@ aes2_monolith_camp2
 aes2_monolith_camp3
 aes2_monolith_camp4
 gen_smart_terrain_lab_entrance
+; Pripyat (Call of Pripyat map): theater room, service center (KBO)
+mlr_terrain
+kbo_terrain

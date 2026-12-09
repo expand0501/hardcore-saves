@@ -1,4 +1,4 @@
-Hardcore Saves 1.1.1 by Expand
+Hardcore Saves 1.2.0 by Expand
 
 Install in MO2. Disable 203- YACS Better Campfire Saves and the G.A.M.M.A.
 YACS no quit variant if enabled. Enable one copy of Hardcore Saves.
@@ -21,6 +21,12 @@ A base is a major base or faction camp from the mod's list in
 gamedata\configs\misc\hardcore_saves_bases.ltx. Other campfires, ruins and
 lone sleeping places are not bases, although fixed map sleep spots still
 save after sleeping.
+
+Monolith characters have their own list of Monolith bases. They can save only
+there: free saves and sleep saves, fixed sleep spots included, whether Fixed
+beds and bases only is on or off. Other characters cannot use Monolith bases
+for free saves or for sleeping in a bag or placed bed. A disguise does not
+change your faction. Automatic saves are not affected.
 
 Allow timed autosaves defaults off. Turn it on to allow the built-in timed
 tempsave. Set Autosave every X min in the game options to a positive interval.

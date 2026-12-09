@@ -1,9 +1,10 @@
--- Hardcore Saves 1.1.1 by Expand
+-- Hardcore Saves 1.2.0 by Expand
 
 local FREE_OFF, FREE_BASES, FREE_BEDS = 0, 1, 2
 local BED_RADIUS = 3
 local BED_CALLBACK = "ui_sleep_dialog.sleep_bag"
-local BASES_LTX, BASES_SECTION = "misc\\hardcore_saves_bases.ltx", "hardcore_saves_bases"
+local BASES_LTX = "misc\\hardcore_saves_bases.ltx"
+local BASES_SECTION, MONOLITH_SECTION = "hardcore_saves_bases", "hardcore_saves_monolith_bases"
 -- Map sleep spots, as listed by the stock sleep dialog (a local table there).
 local SLEEP_ZONES = {
     "actor_surge_hide_2", "agr_army_sleep", "agr_sr_sleep_tunnel", "agr_sr_sleep_wagon", "bar_actor_sleep_zone",
@@ -24,7 +25,7 @@ local installed, forced_sleep, completed_source, wake_decision, save_granted
 local recovery_name, recovery_armed
 local allow_autosaves, in_autosave_timer
 local bed_sections, bag_sections = {}, nil
-local base_names
+local base_names = {}
 local match, lower = string.match, string.lower
 
 function option_default(key)
@@ -85,21 +86,26 @@ local function reset_sleep()
 end
 
 -- The game's own "base" smart property also marks camps and ruins, so the bases are listed by name.
-local function read_base_names()
+local function read_base_names(section)
     local names = {}
     local ini = ini_file(BASES_LTX)
-    if ini and ini:section_exist(BASES_SECTION) then
-        for i = 0, ini:line_count(BASES_SECTION) - 1 do
-            local _, name = ini:r_line(BASES_SECTION, i, "", "")
+    if ini and ini:section_exist(section) then
+        for i = 0, ini:line_count(section) - 1 do
+            local _, name = ini:r_line(section, i, "", "")
             if name and name ~= "" then
                 names[#names + 1] = name
             end
         end
     end
     if #names == 0 then
-        printf("[Hardcore Saves] No bases listed in %s. Nowhere counts as a base.", BASES_LTX)
+        printf("[Hardcore Saves] No bases listed in [%s] of %s.", section, BASES_LTX)
     end
     return names
+end
+
+-- The true faction: a disguise does not change which bases count.
+local function is_monolith()
+    return db.actor and type(get_actor_true_community) == "function" and get_actor_true_community() == "monolith" or false
 end
 
 local function near_base(actor)
@@ -110,9 +116,14 @@ local function near_base(actor)
     end
 
     -- Runs on a completed sleep or a save request. Use the live position, not the smart's cached distance.
-    base_names = base_names or read_base_names()
-    for i = 1, #base_names do
-        local smart = smarts[base_names[i]]
+    local section = is_monolith() and MONOLITH_SECTION or BASES_SECTION
+    local names = base_names[section]
+    if not names then
+        names = read_base_names(section)
+        base_names[section] = names
+    end
+    for i = 1, #names do
+        local smart = smarts[names[i]]
         if smart and smart.is_on_actor_level then
             local base_pos = smart.position
             if base_pos and pos:distance_to_sqr(base_pos) <= radius_squared then
@@ -183,16 +194,23 @@ end
 
 -- Returns nil when a save is allowed here, otherwise the message to show.
 local function free_save_refusal(actor)
+    local monolith = is_monolith()
     if free_save == FREE_OFF or not actor or not actor:alive() then
-        return "st_hardcore_saves_sleep_to_save"
+        return monolith and "st_hardcore_saves_sleep_to_save_monolith" or "st_hardcore_saves_sleep_to_save"
     end
     if block_combat and in_combat() then
         return "st_hardcore_saves_combat"
     end
     if free_save == FREE_BASES then
-        return not near_base(actor) and "st_hardcore_saves_save_at_base" or nil
+        if near_base(actor) then
+            return nil
+        end
+        return monolith and "st_hardcore_saves_save_at_monolith" or "st_hardcore_saves_save_at_base"
     end
-    return not (near_base(actor) and near_bed(actor)) and "st_hardcore_saves_save_near_bed" or nil
+    if near_base(actor) and near_bed(actor) then
+        return nil
+    end
+    return monolith and "st_hardcore_saves_save_near_monolith_bed" or "st_hardcore_saves_save_near_bed"
 end
 
 local function clear_grant()
@@ -352,6 +370,15 @@ local function on_sleep()
     forced_sleep = nil
 end
 
+local function sleep_qualifies(actor)
+    if is_monolith() then
+        -- Monolith players save only at their own bases, fixed sleep spots elsewhere included.
+        return (not fixed_only or completed_source ~= "forced") and near_base(actor)
+    end
+    return not fixed_only or completed_source == "fixed"
+        or (completed_source == "portable" and near_base(actor))
+end
+
 local function patch_sleep(dialog)
     local sleep_forced, wake = dialog.sleep_forced, dialog.dream_callback2
     if type(sleep_forced) ~= "function" or type(wake) ~= "function" then
@@ -365,8 +392,7 @@ local function patch_sleep(dialog)
         if enabled and completed_source then
             local actor = db.actor
             if actor and actor:alive() then
-                wake_decision = not fixed_only or completed_source == "fixed"
-                    or (completed_source == "portable" and near_base(actor))
+                wake_decision = sleep_qualifies(actor)
                 if not wake_decision then
                     log_decision("sleep ineligible", completed_source)
                 end

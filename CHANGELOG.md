@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- Monolith characters save only at Monolith bases: free saves and sleep saves, fixed sleep spots included.
+- Other characters can no longer use Monolith bases for free saves or portable sleep.
+- Add two Monolith bases on the Call of Pripyat map: the theater room and the service center.
+
 ## 1.1.1
 
 - Fix saving at places that are not bases, such as the campfire at the ruined rail bridge in Cordon.
